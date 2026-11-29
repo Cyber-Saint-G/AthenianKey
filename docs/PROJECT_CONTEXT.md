@@ -1,0 +1,72 @@
+# AthenianKeys · Κοινή μνήμη έργου
+
+> **Κάθε session το διαβάζει ΠΡΙΝ από οποιαδήποτε δουλειά και το ενημερώνει ΜΕΤΑ από κάθε αλλαγή**
+> (ενότητα «Ημερολόγιο αλλαγών», στο τέλος). Έτσι οι 4 sessions μοιράζονται την ίδια γνώση.
+> Γλώσσα με τον ιδιοκτήτη: **Ελληνικά** (γράφει συχνά greeklish ή ελληνικά από κινητό).
+
+## 1. Ο πελάτης και το brand
+- Επιχείρηση: **AthenianKeys**, private concierge στην Ελλάδα.
+- Προορισμοί: **Αθήνα, Ζάκυνθος, Κρήτη**.
+- Υπηρεσίες: VIP Transfers, Boats & Yachts, Restaurant Reservations, Villas, Experiences & Tours, Private Chef, Event Planning.
+- Πλάνα (φόρμα Request): **The Day Key** (silver), **The Weekend Key** (aegean blue), **The Master Key** (black & gold). Τιμές ακόμη `€[ΤΙΜΗ]`.
+- Στοιχεία επικοινωνίας: προσωρινά/ψεύτικα (+30 210 000 0000, +30 690 000 0000, hello@atheniankeys.gr) — θα δοθούν τα πραγματικά.
+- Ο ιδιοκτήτης δουλεύει από **iPhone** μέσα από την εφαρμογή Claude.
+
+## 2. Αρχεία
+| Αρχείο | Τι είναι |
+|---|---|
+| `index.html` | Το site των πελατών (ένα αρχείο). Στην αρχή: χρώματα (`:root`) και `CONFIG` (brand, επικοινωνία, προορισμοί, υπηρεσίες, πλάνα, κείμενα EL/EN, ήχοι). |
+| `admin/index.html` | Admin dashboard (ένα αρχείο, responsive: κάτω μπάρα σε κινητό, κάθετη γυάλινη μπάρα αριστερά σε desktop ≥901px). |
+| `config.js` | Σύνδεση Supabase (κενό ακόμη → site χωρίς back end, admin μόνο demo). |
+| `supabase/migrations/*.sql` | Σχήμα βάσης (τρέχουν με σειρά ονόματος). Δοκιμασμένα σε τοπικό Postgres 16. |
+| `supabase/functions/notify-request/index.ts` | Ειδοποίηση νέου αιτήματος: push (ntfy) + email (Resend). |
+| `docs/ADMIN_SETUP.md` | Οδηγίες εγκατάστασης Supabase/Netlify/ειδοποιήσεων (για τον ιδιοκτήτη). |
+| `images/`, `images/svc/` | Φωτογραφίες. `*-own-*`, `transfers-*`, `dining-*`, `ath/zak/cre-card-*` = φωτογραφίες του ιδιοκτήτη. `bg-*.jpg` = φόντα προορισμών με «ψημένο» προοδευτικό blur (`images/bake_backgrounds.py`). |
+| `sounds/` | `chime.mp3` (είσοδος, 4 νότες Φα-Λα-Ντο-Φα, 3s), `switch-dark/light.mp3` (διακόπτης θέματος). Πηγή: `sounds/source/*.py`. |
+
+## 3. Τα 4 artifacts (links) — ένα ανά session
+| Session | Artifact | Link | Πώς χτίζεται |
+|---|---|---|---|
+| **Site · Κινητό** | «AthenianKeys Κινητό» (ΔΗΜΟΣΙΟ, το link που μοιράζεται) | https://claude.ai/artifact/2geoWPLKkSdPgnKh7AGT8M | Από `index.html` με 2 αλλαγές: `<title>AthenianKeys Κινητό</title>` και `font-size: clamp(15px, 4.15vw, 16.5px);` αντί για `clamp(15px, min(4.15vw, 2.3vh), 22px)`. Δημοσίευση με `url` του artifact· οι εικόνες/ήχοι είναι ήδη εκεί (στείλε μόνο ό,τι νέο/αλλαγμένο). |
+| **Site · Desktop** | «AthenianKeys Desktop» (ιδιωτικό) | https://claude.ai/artifact/8C2azDg1PcBjXgK6rSWU6A | Από `index.html` με `<title>AthenianKeys Desktop</title>` (κλίμακα ως έχει). |
+| **Admin · Κινητό** | «AthenianKeys Admin Κινητό» (ιδιωτικό, demo) | https://claude.ai/artifact/Tufj1iJnpmijWxDw8vL9WV | Από `admin/index.html`: title «AthenianKeys Admin Κινητό», `@media (max-width: 900px)`→`(min-width: 0px)`, `@media (min-width: 901px)`→`(min-width: 100000px)`, `../config.js`→`config.js`, + `@media (min-width:520px){.shell,.bottom-nav{max-width:480px;margin-inline:auto}}`. Συνοδευτικά: `config.js`, `site.html` (= index.html τυλιγμένο σε πλήρες `<!doctype html>` έγγραφο, για την προεπισκόπηση του CMS). |
+| **Admin · Desktop** | «AthenianKeys Admin Desktop» (ιδιωτικό, demo) | https://claude.ai/artifact/TwuqfrTBdgQxBys2MfhKXa | Από `admin/index.html`: title «AthenianKeys Admin Desktop», `(max-width: 900px)`→`(max-width: 0px)`, `(min-width: 901px)`→`(min-width: 0px)`, `../config.js`→`config.js`, + `html{min-width:1100px}`. Ίδια συνοδευτικά. |
+
+Άλλα: προεπισκόπηση site σε πλαίσιο browser https://claude.ai/artifact/PjWteKavECG4Vi9cwrno2P (στιγμιότυπο, δεν ενημερώνεται). Σχέδιο αναφοράς πλάνων: https://claude.ai/artifact/7KJbCNjpLjkvoDPKUX8ECm.
+
+**Κανόνας:** ο κώδικας είναι ΕΝΑ `index.html` και ΕΝΑ `admin/index.html` στο repository. Οι εκδόσεις κινητού/desktop είναι μετασχηματισμοί κατά τη δημοσίευση. Αλλαγή που αφορά μόνο το ένα μέγεθος → γράψε την ως CSS μέσα σε `@media` στο κοινό αρχείο (ή στον μετασχηματισμό), ώστε να μη χαλάει το άλλο. Αν αλλάξεις κοινό κώδικα, ενημέρωσε τον ιδιοκτήτη ότι επηρεάζει και το άλλο artifact και δημοσίευσέ το κι εκεί αν το ζητήσει.
+
+## 4. Git
+- Όλες οι sessions δουλεύουν στο **ίδιο branch**: `claude/concierge-website-greece-028j85`.
+- Πριν από κάθε αλλαγή: `git pull --rebase origin claude/concierge-website-greece-028j85`. Μετά: commit + push αμέσως (μικρά commits), για να μη συγκρούονται οι sessions.
+- Σημείο backup πριν το admin: commit `d23c3a9`.
+
+## 5. Σχεδιαστικές αποφάσεις (μην τις αλλάζεις χωρίς ερώτηση)
+- Mobile-first· σε desktop **ίδιο εικαστικό σε μεγαλύτερη κλίμακα** (αρχική απαίτηση), εκτός αν ο ιδιοκτήτης ζητήσει νέο layout.
+- Παλέτα 60·30·10: περλέ λευκό / μεσονύχτιο μπλε φόντο, μπλε Αιγαίου, φωτεινό γαλάζιο accent. Φόντο aurora + ambient blobs.
+- Όλα τα menus/κάρτες σε **liquid glass** (ημιδιάφανα, backdrop blur, ανταύγειες, στρογγυλές γωνίες).
+- Γραμματοσειρές: Marcellus (τίτλοι), Hanken Grotesk (κείμενο), GFS Didot/Manrope για ελληνικά.
+- Προεπιλεγμένη γλώσσα **Αγγλικά**, κουμπί ΕΛ/EN πάνω δεξιά, και δίπλα του **διακόπτης φωτεινού/σκοτεινού θέματος** (iOS-style, γυάλινη λαβή, ήχος, crossfade με View Transitions).
+- **Σελίδα εισόδου**: λογότυπο, «Ready to get your keys?», κάθετος γυάλινος διακόπτης (σύρσιμο ή πάτημα), καμπανάκι 3s, κυκλική αποκάλυψη της αρχικής. Χωρίς διακόπτη θέματος εκεί.
+- Κάτω μπάρα (Home/Services/Request/Contact): πλωτή, γυάλινη (blur 10px), ετικέτα μόνο στην ενεργή, γυάλινος «φακός» που γλιστράει με ελατήριο.
+- Services: κουτιά 11.2rem, εναλλαγή φωτογραφιών κάθε 6s με blur crossfade, ελαφρύ γυαλί 0.6px. Event Planning χωρίς φωτογραφίες.
+- Destinations: κάθετες κάρτες με εναλλαγή φωτογραφιών· άνοιγμα με zoom από τη θέση της κάρτας (μόνο transform/clip-path/opacity — ΟΧΙ layout/blur σε κάθε καρέ, αλλιώς «κολλάει» στο iPhone)· φόντο σελίδας = φωτογραφία με προοδευτικό blur· Back = αντίστροφο zoom.
+- Request: πρώτο πεδίο «Plan · optional» (3 γυάλινες κάρτες, radio με αποεπιλογή), υπηρεσίες (πολλαπλή επιλογή), προορισμός (μικρές κάρτες με φωτογραφία), ημερομηνία, άτομα, στοιχεία. Αποστολή → έτοιμο μήνυμα WhatsApp/email + αποθήκευση στη βάση (αν υπάρχει).
+- Ήχοι στο iPhone: MP3 + αθόρυβο «ξεκλείδωμα» στο πρώτο άγγιγμα + εφεδρεία Web Audio. Μην τα αφαιρέσεις.
+- Admin: Αιτήματα (πλάνο ως ετικέτα, σχόλια, κατάσταση, ποσό), Στατιστικά, Πελάτες, **Ημερολόγιο**, Περιεχόμενο (CMS με προεπισκόπηση και ιστορικό εκδόσεων), Ρυθμίσεις. Ασφάλεια στη βάση (RLS, is_admin), κλείδωμα μετά από 5 αποτυχίες, αποσύνδεση στα 15'.
+- Ειδοποιήσεις νέου αιτήματος: push (ntfy) **και** email (Resend) — επιλογή του ιδιοκτήτη. Δεν έχουν στηθεί ακόμη (χρειάζονται λογαριασμοί του).
+
+## 6. Τι εκκρεμεί
+- Πραγματικά στοιχεία επικοινωνίας, τιμές πλάνων.
+- Στήσιμο Supabase + Netlify + ειδοποιήσεων (οδηγίες στο `docs/ADMIN_SETUP.md`).
+- Φωτογραφίες για Event Planning· μεγαλύτερες εκδόσεις κάποιων μικρών φωτογραφιών.
+- Πολιτική απορρήτου (GDPR).
+- Το «AthenianKeys Desktop» είναι ιδιωτικό μέχρι ο ιδιοκτήτης να το κάνει «Anyone with the link».
+
+## 7. Τρόπος δουλειάς με τον ιδιοκτήτη
+- Απαντήσεις σύντομες, στα Ελληνικά, με το link στο τέλος.
+- Δοκιμή σε Playwright (iPhone 13 προσομοίωση) πριν τη δημοσίευση όπου γίνεται· πες τι δοκιμάστηκε και τι όχι.
+- Αποτύπωσε κάθε νέα απόφαση εδώ.
+
+## 8. Ημερολόγιο αλλαγών (προσθέτετε από κάτω: ημερομηνία · session · τι άλλαξε)
+- 2026-11-24 → 11-29 · αρχικό session: όλο το παραπάνω.
