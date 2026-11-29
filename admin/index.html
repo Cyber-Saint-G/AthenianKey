@@ -318,6 +318,27 @@ body { background: transparent; }
 .nav a[aria-current="page"] { background: var(--glass); box-shadow: inset 0 1px 0 var(--shine), 0 .3rem 1rem -.4rem rgba(10,30,60,.25); border: 1px solid var(--glass-edge); }
 tbody tr:hover { background: var(--accent-soft); }
 .shell { background: none; }
+/* Desktop: κάθετη πλωτή μπάρα σε γυάλινο κουτί, όπως η μπάρα του site */
+@media (min-width: 901px) {
+  .shell { grid-template-columns: 17.5rem minmax(0, 1fr); }
+  .side { top: 1.2rem; height: calc(100vh - 2.4rem); margin: 1.2rem 0 1.2rem 1.2rem; padding: 1.3rem .75rem 1rem;
+    border-radius: 2rem; border: 1px solid var(--glass-edge); background: var(--glass);
+    -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(1.04); backdrop-filter: blur(20px) saturate(180%) brightness(1.04);
+    box-shadow: inset 0 1px 0 var(--shine), 0 1.2rem 2.6rem -1rem rgba(10,30,60,.3), 0 .2rem .6rem -.2rem rgba(10,30,60,.15); }
+  .side .brand { padding: 0 .6rem; }
+  .nav { gap: .3rem; }
+  .nav a { border-radius: 999px; padding: .75rem 1rem; border: 1px solid transparent;
+    transition: background-color .35s ease, color .3s ease, border-color .35s ease, box-shadow .35s ease, transform .5s cubic-bezier(.34,1.56,.64,1); }
+  .nav a:hover:not([aria-current="page"]) { background: var(--accent-soft); }
+  .nav a:active { transform: scale(.97); }
+  .nav a[aria-current="page"] { background: var(--panel); border-color: var(--glass-edge); color: var(--accent);
+    box-shadow: inset 0 1px 0 var(--shine), 0 .3rem 1rem -.4rem rgba(10,30,60,.3); }
+  .nav a[aria-current="page"] svg { animation: navpop .6s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes navpop { 0% { transform: scale(.8); } 55% { transform: scale(1.15); } 100% { transform: none; } }
+  .side-foot { padding: .8rem .6rem 0; border-top: 1px solid var(--line); }
+  .side-foot .btn { border-radius: 999px; }
+  .main { padding-left: 2rem; }
+}
 @media (max-width: 900px) { .bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .bottom-nav a span:not(.badge) { font-size: .58rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 
