@@ -1,0 +1,50 @@
+# Έλεγχος / εγκατάσταση SSL στο SiteGround — μόνο χειροκίνητα.
+# action=check  : μόνο διάγνωση (DNS, πιστοποιητικό, εργαλεία στον server). Δεν αλλάζει τίποτα.
+# action=install: εγκατάσταση Let's Encrypt μέσω του εργαλείου site-tools-client του SiteGround (αν υπάρχει).
+name: SiteGround SSL
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "check ή install"
+        default: "check"
+        required: true
+
+jobs:
+  ssl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: DNS και πιστοποιητικό (από έξω)
+        run: |
+          for d in atheniankey.com www.atheniankey.com; do
+            echo "=== $d"; dig +short A "$d"; dig +short CNAME "$d"
+            echo | timeout 15 openssl s_client -connect "$d:443" -servername "$d" 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || echo "(χωρίς έγκυρο πιστοποιητικό)"
+          done
+      - name: Σύνδεση στον server
+        env:
+          KEY: ${{ secrets.SG_SSH_KEY }}
+          PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
+          HOST: ${{ secrets.SG_HOST }}
+          PORT: ${{ secrets.SG_PORT }}
+        run: |
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          HOST=$(trim "$HOST"); PORT=$(trim "$PORT"); PORT=${PORT:-18765}; PASS=$(printf '%s' "$PASS" | tr -d '\r\n')
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          if [ -n "$PASS" ]; then ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Εργαλεία SiteGround στον server
+        env:
+          HOST: ${{ secrets.SG_HOST }}
+          USER: ${{ secrets.SG_USER }}
+          PORT: ${{ secrets.SG_PORT }}
+          ACTION: ${{ github.event.inputs.action }}
+        run: |
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          HOST=$(trim "$HOST"); USER=$(trim "$USER"); PORT=$(trim "$PORT"); PORT=${PORT:-18765}
+          SSH="ssh -i $HOME/.ssh/sg -p $PORT $USER@$HOST"
+          $SSH 'command -v site-tools-client || echo "site-tools-client: ΔΕΝ υπάρχει"; site-tools-client --help 2>&1 | head -40' || true
+          if [ "$ACTION" = "install" ]; then
+            $SSH 'site-tools-client ssl create domain_id=atheniankey.com type=lets_encrypt 2>&1 || site-tools-client ssl --help 2>&1 | head -40' || true
+          fi
