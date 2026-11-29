@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════
-//  AthenianKeys · Ειδοποίηση για νέο αίτημα (Supabase Edge Function)
+//  AthenianKey · Ειδοποίηση για νέο αίτημα (Supabase Edge Function)
 //
 //  Καλείται από Database Webhook (INSERT στον πίνακα requests) και στέλνει:
 //   • push στο κινητό μέσω ntfy (εφαρμογή ntfy, θέμα NTFY_TOPIC)
@@ -10,8 +10,8 @@
 //   NTFY_TOPIC       μακρύ, τυχαίο όνομα θέματος (π.χ. ak-7f3k9q2m…) — λειτουργεί σαν κωδικός
 //   RESEND_API_KEY   κλειδί από resend.com (προαιρετικό: χωρίς αυτό στέλνεται μόνο push)
 //   NOTIFY_EMAIL     email παραλήπτη (π.χ. το δικό σας)
-//   NOTIFY_FROM      αποστολέας, π.χ. "AthenianKeys <alerts@atheniankeys.gr>" (επαληθευμένο domain στο Resend)
-//   ADMIN_URL        π.χ. https://atheniankeys.gr/admin/ (σύνδεσμος στην ειδοποίηση)
+//   NOTIFY_FROM      αποστολέας, π.χ. "AthenianKey <alerts@atheniankey.com>" (επαληθευμένο domain στο Resend)
+//   ADMIN_URL        π.χ. https://atheniankey.com/admin/ (σύνδεσμος στην ειδοποίηση)
 // ════════════════════════════════════════════════════════════════════
 
 const PLAN: Record<string, string> = { "day-key": "The Day Key", "weekend-key": "The Weekend Key", "master-key": "The Master Key" };
@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: Deno.env.get("NOTIFY_FROM") || "AthenianKeys <onboarding@resend.dev>", to: [to], subject: title, html, text: lines.join("\n") }),
+      body: JSON.stringify({ from: Deno.env.get("NOTIFY_FROM") || "AthenianKey <onboarding@resend.dev>", to: [to], subject: title, html, text: lines.join("\n") }),
     }).catch((e) => ({ ok: false, status: String(e) }));
     out.email = (res as Response).ok ? "sent" : `failed ${(res as Response).status}`;
   }
