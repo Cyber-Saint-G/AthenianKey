@@ -272,9 +272,88 @@ td .sub { display: block; color: var(--muted); font-size: .78rem; font-weight: 5
 }
 @media (min-width: 901px) { .bottom-nav { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; } }
+
+/* ═══ LIQUID GLASS (ίδια αισθητική με το site) ═══════════════════ */
+:root {
+  --bg: #F4F6FA; --ink: #14335C; --muted: #5B6B82; --accent: #156ACC; --accent-ink: #fff; --accent-soft: rgba(21,106,204,.10);
+  --panel: rgba(255,255,255,.46); --panel-2: rgba(255,255,255,.34); --line: rgba(20,51,92,.10); --line-strong: rgba(20,51,92,.16);
+  --glass: rgba(255,255,255,.5); --glass-edge: rgba(255,255,255,.9); --shine: rgba(255,255,255,.95);
+  --au-1: rgba(38,92,168,.5); --au-2: rgba(90,200,255,.42); --au-3: rgba(64,150,170,.36); --au-4: rgba(20,51,92,.3);
+  --blob-1: #6E93C9; --blob-2: #B9CDEB; --blob-3: #9FD8FF;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #050B16; --ink: #EAF0F8; --muted: #93A3BA; --accent: #7CCBFF; --accent-ink: #04121F; --accent-soft: rgba(124,203,255,.14);
+  --panel: rgba(20,51,92,.32); --panel-2: rgba(28,62,108,.36); --line: rgba(234,240,248,.09); --line-strong: rgba(234,240,248,.16);
+  --glass: rgba(20,51,92,.42); --glass-edge: rgba(190,215,255,.16); --shine: rgba(255,255,255,.16);
+  --au-1: rgba(46,110,200,.5); --au-2: rgba(110,210,255,.4); --au-3: rgba(40,170,180,.38); --au-4: rgba(90,70,190,.28);
+  --blob-1: #14335C; --blob-2: #0C2140; --blob-3: #0E3A5E; } }
+:root[data-theme="dark"] {
+  --bg: #050B16; --ink: #EAF0F8; --muted: #93A3BA; --accent: #7CCBFF; --accent-ink: #04121F; --accent-soft: rgba(124,203,255,.14);
+  --panel: rgba(20,51,92,.32); --panel-2: rgba(28,62,108,.36); --line: rgba(234,240,248,.09); --line-strong: rgba(234,240,248,.16);
+  --glass: rgba(20,51,92,.42); --glass-edge: rgba(190,215,255,.16); --shine: rgba(255,255,255,.16);
+  --au-1: rgba(46,110,200,.5); --au-2: rgba(110,210,255,.4); --au-3: rgba(40,170,180,.38); --au-4: rgba(90,70,190,.28);
+  --blob-1: #14335C; --blob-2: #0C2140; --blob-3: #0E3A5E; }
+.ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg); }
+.ambient i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; }
+.ambient i:nth-child(1) { width: 34rem; height: 34rem; background: var(--blob-1); top: -12rem; right: -10rem; }
+.ambient i:nth-child(2) { width: 28rem; height: 28rem; background: var(--blob-2); top: 40%; left: -12rem; }
+.ambient i:nth-child(3) { width: 26rem; height: 26rem; background: var(--blob-3); bottom: -10rem; right: 10%; }
+.ambient b { position: absolute; width: 150vw; height: 30rem; left: -25vw; top: 6rem; border-radius: 50%; filter: blur(50px); transform: rotate(-12deg);
+  background: linear-gradient(100deg, transparent 8%, var(--au-1) 28%, var(--au-3) 46%, var(--au-2) 62%, transparent 82%); animation: au 26s ease-in-out infinite alternate; }
+.ambient b + b { top: 50%; height: 20rem; transform: rotate(9deg); opacity: .7; background: linear-gradient(80deg, transparent 10%, var(--au-4) 30%, var(--au-1) 50%, var(--au-3) 68%, transparent 88%); animation-duration: 32s; }
+@keyframes au { to { translate: 6% 3rem; } }
+body { background: transparent; }
+.login-card, .card, .side, .topbar, .bottom-nav, .drawer, .savebar, .tabs button[aria-selected="true"], .chip, .input, .btn:not(.btn-primary), .seg button, .lib-item, .rq-list .rq, .cal-cell {
+  background: var(--panel); border-color: var(--glass-edge);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+}
+.login-card, .card, .side, .drawer { box-shadow: inset 0 1px 0 var(--shine), 0 1rem 2.4rem -1.2rem rgba(10,30,60,.28); }
+.card { border-radius: 1.4rem; }
+.side { border-right: 1px solid var(--glass-edge); }
+.drawer { background: var(--glass); -webkit-backdrop-filter: blur(34px) saturate(190%); backdrop-filter: blur(34px) saturate(190%); }
+.chip[aria-pressed="true"], .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.brand, .page-head h1, .login h1, .card h2, .drawer-head h2 { font-family: var(--font-brand); font-weight: 400; }
+.page-head h1 { font-size: 2rem; }
+.card h2 { font-size: 1.15rem; }
+.nav a[aria-current="page"] { background: var(--glass); box-shadow: inset 0 1px 0 var(--shine), 0 .3rem 1rem -.4rem rgba(10,30,60,.25); border: 1px solid var(--glass-edge); }
+tbody tr:hover { background: var(--accent-soft); }
+.shell { background: none; }
+@media (max-width: 900px) { .bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .bottom-nav a span:not(.badge) { font-size: .58rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+
+/* Πλάνο ως ετικέτα */
+.plan-tag { display: inline-flex; align-items: center; gap: .3rem; height: 1.45rem; padding: 0 .55rem; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+.plan-tag.day-key { background: linear-gradient(160deg, #fff, #E4E9F0); color: #14335C; border: 1px solid rgba(20,51,92,.12); }
+.plan-tag.weekend-key { background: linear-gradient(160deg, #1D74D6, #0F4F9A); color: #fff; }
+.plan-tag.master-key { background: #0A0C10; color: #E8D29B; border: 1px solid #C9A961; }
+
+/* Σχόλια */
+.comments { display: grid; gap: .55rem; }
+.comment { padding: .65rem .8rem; border-radius: 1rem; background: var(--panel-2); border: 1px solid var(--line); font-size: .86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment.client { background: var(--accent-soft); border-color: transparent; }
+.comment small { display: block; color: var(--muted); font-size: .72rem; margin-bottom: .2rem; font-weight: 600; }
+.comment-form { display: flex; gap: .5rem; align-items: flex-end; } .comment-form textarea { min-height: 2.75rem; flex: 1; }
+
+/* Ημερολόγιο */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .8rem; flex-wrap: wrap; }
+.cal-head h2 { margin: 0; font-family: var(--font-brand); font-weight: 400; font-size: 1.4rem; text-transform: capitalize; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; }
+.cal-dow { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; padding-bottom: .2rem; }
+.cal-cell { min-height: 6.2rem; border-radius: .9rem; border: 1px solid var(--line); padding: .35rem; display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.cal-cell.out { opacity: .4; } .cal-cell.today { box-shadow: 0 0 0 2px var(--accent); }
+.cal-cell .d { font-size: .72rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cal-ev { all: unset; cursor: pointer; display: block; font-size: .68rem; font-weight: 600; line-height: 1.25; padding: .2rem .35rem; border-radius: .45rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-ev.new { background: var(--s-new-bg); color: var(--s-new); } .cal-ev.confirmed { background: var(--s-confirmed-bg); color: var(--s-confirmed); }
+.cal-ev.completed { background: var(--s-completed-bg); color: var(--s-completed); } .cal-ev.cancelled { background: var(--s-cancelled-bg); color: var(--s-cancelled); text-decoration: line-through; }
+.cal-ev:focus-visible { outline: 2px solid var(--accent); }
+.cal-list { display: none; }
+@media (max-width: 700px) { .cal { display: none; } .cal-list { display: grid; gap: .5rem; } }
+.cal-day { padding: .7rem .9rem; } .cal-day h3 { margin: 0 0 .4rem; font-size: .85rem; text-transform: capitalize; }
+.cal-day .cal-ev { white-space: normal; font-size: .8rem; padding: .35rem .5rem; margin-top: .25rem; }
 </style>
 </head>
 <body>
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b></div>
 
 <!-- ═══ ΣΥΝΔΕΣΗ ═══ -->
 <section class="login" id="loginView">
@@ -352,6 +431,7 @@ const ago = (d) => {
   const dd = Math.round(h / 24); return dd < 30 ? `πριν ${dd} ημ.` : fmtDate(d);
 };
 const ICON = {
+  calendar: "M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5",
   requests: "M4 5h16v14H4zM4 9h16M8 13h5",
   stats: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   customers: "M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.3M15.5 3.7a3.5 3.5 0 0 1 0 6.6",
@@ -408,6 +488,8 @@ function supabaseApi() {
     },
     async updateRequest(id, patch) { return ok(await sb.from("requests").update(patch).eq("id", id).select().single()); },
     async requestEvents(id) { return ok(await sb.from("request_events").select("*").eq("request_id", id).order("at")); },
+    async comments(id) { return ok(await sb.from("request_comments").select("id, body, created_at").eq("request_id", id).order("created_at")); },
+    async addComment(id, body) { return ok(await sb.from("request_comments").insert({ request_id: id, body }).select().single()); },
     async customers() { return ok(await sb.rpc("admin_customers")); },
     async traffic(from, to) { return ok(await sb.rpc("admin_traffic_stats", { p_from: from, p_to: to })); },
     async business(from, to) {
@@ -464,7 +546,9 @@ function demoApi() {
     });
   }
   requests.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const events = [];
+  const events = [], comments = [
+    { request_id: "r0", body: "Τηλεφώνησα, προτιμά V-Class με παιδικό κάθισμα.", created_at: new Date(now - 3600e3).toISOString() },
+    { request_id: "r1", body: "Στάλθηκαν 3 επιλογές σκάφους στο WhatsApp.", created_at: new Date(now - 7200e3).toISOString() }];
   const traffic = {}; // ανά ημέρα
   for (let d = 0; d < 400; d++) {
     const day = isoDay(new Date(now - d * DAY)); const base = 40 + 25 * Math.sin(d / 5) + rnd() * 30;
@@ -496,6 +580,8 @@ function demoApi() {
       Object.assign(r, patch, { updated_at: new Date().toISOString() }); return wait(r);
     },
     async requestEvents(id) { return wait(events.filter(e => e.request_id === id)); },
+    async comments(id) { return wait(comments.filter(c => c.request_id === id)); },
+    async addComment(id, body) { const c = { id: comments.length + 1, request_id: id, body, created_at: new Date().toISOString() }; comments.push(c); return wait(c); },
     async customers() {
       return wait(customers.filter(c => c.request_count).map(c => {
         const l = requests.find(r => r.customer_id === c.id) || {};
@@ -598,6 +684,7 @@ const VIEWS = [
   { id: "requests", label: "Αιτήματα", icon: "requests" },
   { id: "stats", label: "Στατιστικά", icon: "stats" },
   { id: "customers", label: "Πελάτες", icon: "customers" },
+  { id: "calendar", label: "Ημερολόγιο", icon: "calendar" },
   { id: "content", label: "Περιεχόμενο", icon: "content" },
   { id: "settings", label: "Ρυθμίσεις", icon: "settings" },
 ];
@@ -615,7 +702,7 @@ function route() {
   leaveOk = false;
   const v = VIEWS.some(x => x.id === location.hash.slice(1)) ? location.hash.slice(1) : "requests";
   current = v; renderNav(v); closeDrawer(); scrollTo(0, 0);
-  ({ requests: viewRequests, stats: viewStats, customers: viewCustomers, content: viewContent, settings: viewSettings })[v]();
+  ({ requests: viewRequests, stats: viewStats, customers: viewCustomers, calendar: viewCalendar, content: viewContent, settings: viewSettings })[v]();
 }
 let current = "requests", leaveOk = false;
 addEventListener("hashchange", route);
@@ -624,13 +711,20 @@ const head = (title, sub, extra = "") => `${API?.demo ? '<div class="demo-bar">�
 const loading = () => `<div class="empty">Φόρτωση…</div>`;
 const failed = (x) => `<div class="msg err">Δεν ήταν δυνατή η φόρτωση: ${esc(x?.message || x)}</div>`;
 
+function notifyBrowser(fresh) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const r = fresh[0];
+    new Notification(fresh.length === 1 ? `Νέο αίτημα · ${r.full_name}` : `${fresh.length} νέα αιτήματα`, { body: fresh.length === 1 ? r.services.map(svcLabel).join(", ") : "", tag: "ak-new" });
+  } catch {}
+}
 async function pollNew() {
   if (!API || !cache.requests) return;
   try {
     const before = new Set(cache.requests.map(r => r.id));
     cache.requests = await API.requests();
     const fresh = cache.requests.filter(r => !before.has(r.id));
-    if (fresh.length) { toast(fresh.length === 1 ? `Νέο αίτημα από ${fresh[0].full_name}` : `${fresh.length} νέα αιτήματα`); if (current === "requests") drawRequests(); }
+    if (fresh.length) { notifyBrowser(fresh); toast(fresh.length === 1 ? `Νέο αίτημα από ${fresh[0].full_name}` : `${fresh.length} νέα αιτήματα`); if (current === "requests") drawRequests(); }
     renderNav(current);
   } catch {}
 }
@@ -707,7 +801,8 @@ function drawRequests() {
     (RQ.customer ? `<button class="chip" type="button" data-clear-customer aria-pressed="true">Πελάτης: ${esc(RQ.customer.name)} ✕</button>` : "");
   const list = filteredRequests();
   if (!list.length) { $("#rqBody").innerHTML = `<div class="empty">${all.length ? "Κανένα αίτημα με αυτά τα φίλτρα." : "Δεν υπάρχουν αιτήματα ακόμη. Θα εμφανίζονται εδώ μόλις τα στέλνουν οι επισκέπτες."}</div>`; return; }
-  const svcs = (r) => (r.plan ? planLabel(r.plan) + " · " : "") + r.services.map(svcLabel).join(", ");
+  const svcs = (r) => r.services.map(svcLabel).join(", ");
+  const ptag = (r) => r.plan ? `<span class="plan-tag ${esc(r.plan)}">${esc(planLabel(r.plan))}</span> ` : "";
   $("#rqBody").innerHTML = `
     <div class="table-wrap rq-table"><table>
       <thead><tr><th></th><th>Κωδικός</th><th>Πελάτης</th><th>Υπηρεσίες</th><th>Προορισμός</th><th>Ταξίδι</th><th>Ελήφθη</th><th>Ποσό</th><th>Κατάσταση</th></tr></thead>
@@ -715,14 +810,14 @@ function drawRequests() {
         <td>${r.seen_at ? "" : '<span class="dot" title="Δεν το έχετε δει"></span>'}</td>
         <td class="num" style="white-space:nowrap">${esc(r.ref)}</td>
         <td>${esc(r.full_name)}<span class="sub">${esc(r.phone)}</span></td>
-        <td>${esc(svcs(r))}</td><td>${esc(regLabel(r.region))}</td>
+        <td>${ptag(r)}${esc(svcs(r))}</td><td>${esc(regLabel(r.region))}</td>
         <td class="num">${fmtDate(r.travel_date)}${r.guests ? `<span class="sub">${r.guests} άτομα</span>` : ""}</td>
         <td class="num" title="${esc(fmtDateTime(r.created_at))}">${ago(r.created_at)}</td>
         <td class="num">${r.amount != null ? fmtMoney(r.amount) : "–"}</td><td>${pill(r.status)}</td></tr>`).join("")}</tbody>
     </table></div>
     <div class="rq-list">${list.map(r => `<button class="rq" type="button" data-rq="${esc(r.id)}">
       <span class="rq-top"><b>${r.seen_at ? "" : '<span class="dot"></span>'}${esc(r.full_name)}</b>${pill(r.status)}</span>
-      <span class="sub">${esc(svcs(r))} · ${esc(regLabel(r.region))}</span>
+      <span class="sub">${ptag(r)}${esc(svcs(r))} · ${esc(regLabel(r.region))}</span>
       <span class="sub num">${esc(r.ref)} · ${ago(r.created_at)}${r.amount != null ? " · " + fmtMoney(r.amount) : ""}</span></button>`).join("")}</div>`;
 }
 document.addEventListener("click", (e) => {
@@ -756,7 +851,7 @@ async function openRequest(id) {
       <dt>Ιστορικό</dt><dd>${r.customer_id ? `<a href="#customers" data-customer-open="${esc(r.customer_id)}">Όλα τα αιτήματα του πελάτη</a>` : "–"}</dd>
     </dl></div>
     <div><p class="section-t">Αίτημα</p><dl class="dl">
-      <dt>Πλάνο</dt><dd>${esc(planLabel(r.plan))}</dd>
+      <dt>Πλάνο</dt><dd>${r.plan ? `<span class="plan-tag ${esc(r.plan)}">${esc(planLabel(r.plan))}</span>` : "–"}</dd>
       <dt>Υπηρεσίες</dt><dd>${esc(r.services.map(svcLabel).join(", "))}</dd>
       <dt>Προορισμός</dt><dd>${esc(regLabel(r.region))}</dd>
       <dt>Ημ/νία ταξιδιού</dt><dd class="num">${fmtDate(r.travel_date)}</dd>
@@ -770,6 +865,10 @@ async function openRequest(id) {
     <div class="fieldgrid">
       <label class="field"><span class="label">Ποσό (€)</span><input class="input num" id="rqAmount" type="number" min="0" step="1" inputmode="decimal" value="${r.amount ?? ""}" placeholder="π.χ. 1500"></label>
       <label class="field full"><span class="label">Σημειώσεις (μόνο για εσάς)</span><textarea class="input" id="rqNotes">${esc(r.admin_notes || "")}</textarea></label>
+    </div>
+    <div><p class="section-t">Σχόλια</p>
+      <div class="comments" id="rqComments">${r.notes ? `<div class="comment client"><small>Πελάτης · ${fmtDateTime(r.created_at)}</small>${esc(r.notes)}</div>` : ""}<div class="muted small">Φόρτωση…</div></div>
+      <div class="comment-form" style="margin-top:.6rem"><textarea class="input" id="rqNewComment" rows="1" placeholder="Γράψτε σχόλιο (μόνο για εσάς)…"></textarea><button class="btn btn-primary btn-sm" type="button" id="rqAddComment">Προσθήκη</button></div>
     </div>
     <div><p class="section-t">Ιστορικό κατάστασης</p><ul class="timeline" id="rqEvents"><li class="muted">Φόρτωση…</li></ul></div>`,
     `<button class="btn" type="button" data-close>Κλείσιμο</button><button class="btn btn-primary" type="button" id="rqSave">Αποθήκευση</button>`);
@@ -787,6 +886,17 @@ async function openRequest(id) {
       Object.assign(r, upd); toast("Αποθηκεύτηκε"); drawRequests(); closeDrawer(); cache.customers = null;
     } catch (x) { toast("Δεν αποθηκεύτηκε: " + (x.message || x)); btn.disabled = false; }
   });
+  const drawComments = async () => {
+    const cs = (await API.comments(r.id).catch(() => [])) || [];
+    $("#rqComments").innerHTML = (r.notes ? `<div class="comment client"><small>Πελάτης · ${fmtDateTime(r.created_at)}</small>${esc(r.notes)}</div>` : "") +
+      cs.map(c => `<div class="comment"><small>Εσείς · ${fmtDateTime(c.created_at)}</small>${esc(c.body)}</div>`).join("") +
+      (!r.notes && !cs.length ? '<div class="muted small">Κανένα σχόλιο ακόμη.</div>' : "");
+  };
+  drawComments();
+  $("#rqAddComment").onclick = async () => {
+    const t = $("#rqNewComment").value.trim(); if (!t) return;
+    try { await API.addComment(r.id, t); $("#rqNewComment").value = ""; drawComments(); } catch (x) { toast("Δεν αποθηκεύτηκε: " + x.message); }
+  };
   const ev = (await API.requestEvents(r.id).catch(() => [])) || [];
   $("#rqEvents").innerHTML = `<li>${pill("new")}<span class="muted num">${fmtDateTime(r.created_at)}</span></li>` +
     ev.map(x => `<li>${pill(x.to_status)}<span class="muted num">${fmtDateTime(x.at)}</span></li>`).join("");
@@ -1238,6 +1348,44 @@ addEventListener("beforeunload", (e) => { if (DRAFT_DIRTY) { e.preventDefault();
 /* ══════════════════════════════════════════════════════════════════
    5. ΡΥΘΜΙΣΕΙΣ
    ══════════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════════════
+   ΗΜΕΡΟΛΟΓΙΟ: αιτήματα ανά ημερομηνία ταξιδιού
+   ══════════════════════════════════════════════════════════════════ */
+let CAL = null;
+async function viewCalendar() {
+  if (!CAL) { const d = new Date(); CAL = { y: d.getFullYear(), m: d.getMonth() }; }
+  $("#main").innerHTML = head("Ημερολόγιο", "Αιτήματα ανά ημερομηνία ταξιδιού. Πατήστε ένα αίτημα για λεπτομέρειες.") + `<div id="calBody">${loading()}</div>`;
+  try { if (!cache.requests) cache.requests = await API.requests(); renderNav("calendar"); drawCalendar(); } catch (x) { $("#calBody").innerHTML = failed(x); }
+}
+function drawCalendar() {
+  const { y, m } = CAL, first = new Date(y, m, 1), start = new Date(y, m, 1 - ((first.getDay() + 6) % 7));
+  const byDay = {};
+  (cache.requests || []).filter(r => r.travel_date).forEach(r => (byDay[r.travel_date] ||= []).push(r));
+  const today = isoDay(new Date()), month = first.toLocaleDateString("el-GR", { month: "long", year: "numeric" });
+  const ev = (r) => `<button class="cal-ev ${esc(r.status)}" type="button" data-rq="${esc(r.id)}" title="${esc(r.full_name)} · ${esc(r.services.map(svcLabel).join(", "))}">${r.plan ? "◆ " : ""}${esc(r.full_name)}${r.guests ? ` · ${r.guests}` : ""}</button>`;
+  let cells = "";
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const k = isoDay(d);
+    cells += `<div class="cal-cell${d.getMonth() !== m ? " out" : ""}${k === today ? " today" : ""}"><span class="d">${d.getDate()}</span>${(byDay[k] || []).map(ev).join("")}</div>`;
+  }
+  const inMonth = Object.keys(byDay).filter(k => k.startsWith(`${y}-${String(m + 1).padStart(2, "0")}`)).sort();
+  $("#calBody").innerHTML = `<div class="card card-pad">
+    <div class="cal-head"><h2>${esc(month)}</h2><div class="chips">
+      <button class="chip" type="button" data-cal="-1" aria-label="Προηγούμενος μήνας">←</button>
+      <button class="chip" type="button" data-cal="0">Σήμερα</button>
+      <button class="chip" type="button" data-cal="1" aria-label="Επόμενος μήνας">→</button></div></div>
+    <div class="cal">${["Δευ", "Τρί", "Τετ", "Πέμ", "Παρ", "Σάβ", "Κυρ"].map(x => `<div class="cal-dow">${x}</div>`).join("")}${cells}</div>
+    <div class="cal-list">${inMonth.length ? inMonth.map(k => `<div class="card cal-day"><h3>${esc(new Date(k + "T12:00").toLocaleDateString("el-GR", { weekday: "long", day: "numeric", month: "long" }))}</h3>${byDay[k].map(ev).join("")}</div>`).join("") : '<div class="empty">Κανένα ταξίδι αυτόν τον μήνα.</div>'}</div>
+  </div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cal]"); if (!b) return;
+  const dlt = +b.dataset.cal;
+  if (dlt === 0) { const d = new Date(); CAL = { y: d.getFullYear(), m: d.getMonth() }; }
+  else { const d = new Date(CAL.y, CAL.m + dlt, 1); CAL = { y: d.getFullYear(), m: d.getMonth() }; }
+  drawCalendar();
+});
+
 function viewSettings() {
   $("#main").innerHTML = head("Ρυθμίσεις", "Λογαριασμός και ασφάλεια.") + `
     <div class="grid-2">
@@ -1248,12 +1396,18 @@ function viewSettings() {
           <div id="pwMsg"></div>
           <button class="btn btn-primary" type="submit">Αλλαγή κωδικού</button>
         </form></div>
+      <div class="card card-pad"><h2>Ειδοποιήσεις</h2>
+        <p class="muted small" style="margin-top:0">Σε κάθε νέο αίτημα στέλνεται <b>push στο κινητό</b> (εφαρμογή ntfy) και <b>email</b>, ακόμη κι όταν το dashboard είναι κλειστό. Η ρύθμιση γίνεται μία φορά στο Supabase (οδηγίες: docs/ADMIN_SETUP.md, ενότητα 8).</p>
+        <p class="muted small">Όσο το dashboard είναι ανοιχτό, μπορείτε να λαμβάνετε και ειδοποίηση του browser.</p>
+        <button class="btn btn-sm" type="button" id="notifBtn">Ενεργοποίηση ειδοποιήσεων browser</button> <span class="small muted" id="notifState"></span></div>
       <div class="card card-pad"><h2>Ασφάλεια</h2>
         <dl class="dl"><dt>Λογαριασμός</dt><dd>${esc(ME)}</dd>
           <dt>Αυτόματη αποσύνδεση</dt><dd>Μετά από ${SETTINGS.idleMinutes} λεπτά αδράνειας</dd>
           <dt>Αποτυχημένες συνδέσεις</dt><dd>Κλείδωμα 15 λεπτών μετά από 5 αποτυχίες</dd>
           <dt>Σύνδεση</dt><dd>Μένει μόνο σε αυτή την καρτέλα· κλείνοντάς την αποσυνδέεστε</dd></dl></div>
     </div>`;
+  const ns = () => { $("#notifState").textContent = !("Notification" in window) ? "Δεν υποστηρίζεται εδώ." : Notification.permission === "granted" ? "Ενεργές" : Notification.permission === "denied" ? "Απορρίφθηκαν από τον browser" : ""; };
+  ns(); $("#notifBtn").onclick = async () => { try { await Notification.requestPermission(); } catch {} ns(); };
   $("#pwForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const a = $("#pw1").value, b = $("#pw2").value, m = $("#pwMsg");
     if (a.length < 12) { m.innerHTML = '<div class="msg err">Ο κωδικός πρέπει να έχει τουλάχιστον 12 χαρακτήρες.</div>'; return; }

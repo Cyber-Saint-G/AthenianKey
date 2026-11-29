@@ -53,3 +53,12 @@ git commit -m "Restore pre-dashboard version"
 - Προσθέστε σελίδα **Πολιτικής Απορρήτου** (ποια στοιχεία κρατάτε, γιατί, για πόσο, πώς ζητά κάποιος διαγραφή).
 - Τα στατιστικά δεν χρησιμοποιούν cookies και δεν αποθηκεύουν IP.
 - Διαγραφή πελάτη κατόπιν αιτήματος: Supabase → Table Editor → `customers` / `requests`.
+
+## 8. Ειδοποιήσεις για νέα αιτήματα (push στο κινητό + email)
+1. **SQL Editor:** τρέξτε και τα `supabase/migrations/20261126000000_request_plan.sql` και `20261129000000_request_comments.sql` (με αυτή τη σειρά).
+2. **Push στο κινητό (δωρεάν):** εγκαταστήστε την εφαρμογή **ntfy** (App Store / Google Play) → «+» → Subscribe to topic → γράψτε ένα μακρύ τυχαίο όνομα, π.χ. `ak-7f3k9q2m8x`. Το όνομα λειτουργεί σαν κωδικός: μην το δημοσιεύσετε.
+3. **Email (δωρεάν έως 3.000/μήνα):** λογαριασμός στο https://resend.com → API Keys → Create. Για αποστολή από `@atheniankeys.gr` επαληθεύστε το domain στο Resend· μέχρι τότε στέλνει από `onboarding@resend.dev` μόνο προς το email του λογαριασμού σας.
+4. **Edge Function:** Supabase → Edge Functions → Deploy new function → όνομα `notify-request` → επικολλήστε το `supabase/functions/notify-request/index.ts` → Deploy. Στις ρυθμίσεις της function **απενεργοποιήστε το «Verify JWT»**.
+5. **Secrets** (Edge Functions → Secrets): `WEBHOOK_SECRET` (μια τυχαία φράση), `NTFY_TOPIC`, `RESEND_API_KEY`, `NOTIFY_EMAIL`, προαιρετικά `NOTIFY_FROM` και `ADMIN_URL` (π.χ. `https://atheniankeys.gr/admin/`).
+6. **Webhook:** Database → Webhooks → Create → table `requests`, event **Insert** → type *Supabase Edge Functions* → `notify-request` → HTTP header `x-webhook-secret` = η ίδια φράση με το `WEBHOOK_SECRET`.
+7. Στείλτε ένα δοκιμαστικό αίτημα από το site: σε 1–2 δευτερόλεπτα έρχεται push και email.
