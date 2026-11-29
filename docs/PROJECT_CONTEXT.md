@@ -61,7 +61,6 @@
 - Στήσιμο Supabase + Netlify + ειδοποιήσεων (οδηγίες στο `docs/ADMIN_SETUP.md`).
 - Φωτογραφίες για Event Planning· μεγαλύτερες εκδόσεις κάποιων μικρών φωτογραφιών.
 - Πολιτική απορρήτου (GDPR).
-- **SSL**: ο ιδιοκτήτης πρέπει να πατήσει Site Tools → Security → SSL Manager → Let's Encrypt → Get. Το SSH του SiteGround (`site-tools-client`) ΔΕΝ έχει SSL API, άρα δεν γίνεται αυτόματα. Έλεγχος: workflow `siteground-ssl.yml` (action=check).
 - Το «AthenianKey Desktop» είναι ιδιωτικό μέχρι ο ιδιοκτήτης να το κάνει «Anyone with the link».
 
 ## 7. Τρόπος δουλειάς με τον ιδιοκτήτη
@@ -78,3 +77,4 @@
 - 2026-11-29 · Site · Desktop: διάταξη ≥1000px πιο ανοιχτή (στήλη 80rem, «Πώς δουλεύουμε»/«Γιατί εμάς» δίπλα-δίπλα, υπηρεσίες 3 στήλες, φόρμα 2 στήλες, επικοινωνία 3 στήλες) σε `@media (min-width:1000px)`· σύρσιμο με ποντίκι (ορμή + κούμπωμα) σε .rail/.plans/.picks — μόνο pointerType mouse, το κινητό δεν αλλάζει.
 - 2026-11-29 · Site · Desktop: ανέβηκε στο atheniankey.com η νέα διάταξη desktop + σύρσιμο με ποντίκι (deploy run #6, επιτυχές).
 - 2026-11-29 · αρχικό session: SSL διάγνωση. DNS atheniankey.com/www → 35.214.173.119 (SiteGround, σωστά). Σερβίρεται το προεπιλεγμένο cert του SiteGround (CN=example.com) → «Not secure». `site-tools-client api list` δεν έχει ssl API· χρειάζεται ένα πάτημα στο SSL Manager από τον ιδιοκτήτη.
+- 2026-11-29 · αρχικό session: **SSL ενεργό** — ο ιδιοκτήτης έβαλε Let's Encrypt (wildcard) από SSL Manager. Cert CN=atheniankey.com, SAN atheniankey.com + www, λήξη 27/02/2027 (το SiteGround το ανανεώνει αυτόματα).
