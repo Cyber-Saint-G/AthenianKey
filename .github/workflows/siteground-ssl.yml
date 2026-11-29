@@ -11,7 +11,7 @@ on:
         default: "check"
         required: true
       args:
-        description: "παράμετροι για ssl create (μόνο με install)"
+        description: "πλήρης εντολή api (μόνο με install)"
         default: ""
         required: false
 
@@ -54,8 +54,9 @@ jobs:
           echo "===== domains (read-only)"
           $SSH 'site-tools-client -j domain-all list 2>&1 | head -80; site-tools-client -j domain list 2>&1 | head -80' || true
           echo "===== ssl (read-only)"
-          $SSH 'site-tools-client -j ssl list 2>&1 | head -80' || true
+          $SSH 'site-tools-client api list 2>&1 | head -150' || true
+          $SSH 'for a in $(site-tools-client api list 2>/dev/null | grep -oiE "[a-z_-]*(ssl|cert|letsencrypt|https)[a-z_-]*" | sort -u); do echo "--- $a"; site-tools-client -j $a list 2>&1 | head -60; done' || true
           if [ "$ACTION" = "install" ]; then
             echo "===== install"
-            $SSH "site-tools-client -j ssl create $SSL_ARGS 2>&1" || true
+            $SSH "site-tools-client -j $SSL_ARGS 2>&1" || true
           fi
