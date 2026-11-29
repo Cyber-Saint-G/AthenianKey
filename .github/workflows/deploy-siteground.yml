@@ -52,3 +52,13 @@ jobs:
             --exclude 'sounds/source/' --exclude 'images/bake_backgrounds.py' --exclude 'netlify.toml' --exclude '*.md' \
             -e "ssh -i ~/.ssh/sg -p $PORT -o StrictHostKeyChecking=yes" \
             ./ "$USER@$HOST:${DEST%/}/"
+      - name: Βοήθεια (αν αποτύχει) — ποιοι φάκελοι υπάρχουν στον server
+        if: failure()
+        env:
+          HOST: ${{ secrets.SG_HOST }}
+          USER: ${{ secrets.SG_USER }}
+          PORT: ${{ secrets.SG_PORT }}
+        run: |
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          HOST=$(trim "$HOST"); USER=$(trim "$USER"); PORT=$(trim "$PORT"); PORT=${PORT:-18765}
+          ssh -i ~/.ssh/sg -p "$PORT" "$USER@$HOST" 'echo "HOME: $HOME"; echo "--- www/"; ls -1 ~/www 2>/dev/null; for d in ~/www/*/; do echo "--- $d"; ls -1 "$d" 2>/dev/null | head -20; done' || true
