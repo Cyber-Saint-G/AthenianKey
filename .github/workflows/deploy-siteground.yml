@@ -28,11 +28,15 @@ jobs:
           HOST: ${{ secrets.SG_HOST }}
           PORT: ${{ secrets.SG_PORT }}
         run: |
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          HOST=$(trim "$HOST"); PORT=$(trim "$PORT"); PORT=${PORT:-18765}
+          PASS=$(printf '%s' "$PASS" | tr -d '\r\n')
           if [ -z "$KEY" ] || [ -z "$HOST" ]; then echo "::error::Λείπουν τα SG_* secrets"; exit 1; fi
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/sg && chmod 600 ~/.ssh/sg
-          if [ -n "$PASS" ]; then ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
-          ssh-keyscan -p "${PORT:-18765}" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          if [ -n "$PASS" ]; then ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null || { echo "::error::Το κλειδί δεν ξεκλείδωσε (ελέγξτε SG_SSH_KEY / SG_SSH_PASSPHRASE)"; exit 1; }; fi
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          if [ ! -s ~/.ssh/known_hosts ]; then echo "::error::Δεν βρέθηκε ο server $HOST:$PORT (ελέγξτε SG_HOST/SG_PORT)"; exit 1; fi
       - name: Ανέβασμα αρχείων του site (χωρίς διαγραφές)
         env:
           HOST: ${{ secrets.SG_HOST }}
@@ -40,8 +44,11 @@ jobs:
           PORT: ${{ secrets.SG_PORT }}
           DEST: ${{ secrets.SG_PATH }}
         run: |
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          HOST=$(trim "$HOST"); PORT=$(trim "$PORT"); PORT=${PORT:-18765}
+          USER=$(trim "$USER"); DEST=$(trim "$DEST")
           rsync -rltvz \
             --exclude '.git*' --exclude '.github/' --exclude 'docs/' --exclude 'supabase/' \
             --exclude 'sounds/source/' --exclude 'images/bake_backgrounds.py' --exclude 'netlify.toml' --exclude '*.md' \
-            -e "ssh -i ~/.ssh/sg -p ${PORT:-18765} -o StrictHostKeyChecking=yes" \
+            -e "ssh -i ~/.ssh/sg -p $PORT -o StrictHostKeyChecking=yes" \
             ./ "$USER@$HOST:${DEST%/}/"
