@@ -70,3 +70,4 @@
 
 ## 8. Ημερολόγιο αλλαγών (προσθέτετε από κάτω: ημερομηνία · session · τι άλλαξε)
 - 2026-11-24 → 11-29 · αρχικό session: όλο το παραπάνω.
+- 2026-11-29 · αρχικό session: φιλοξενία στο **SiteGround** (ο ιδιοκτήτης έχει λογαριασμό). Προστέθηκαν `.htaccess` (HTTPS, headers, cache) και `.github/workflows/deploy-siteground.yml`: ανέβασμα με SSH/rsync **μόνο χειροκίνητα** (workflow_dispatch, ή από session με το εργαλείο GitHub actions_run_trigger όταν το ζητήσει ο ιδιοκτήτης), **χωρίς διαγραφές** στον server. Χρειάζεται τα secrets SG_HOST, SG_USER, SG_PORT=18765, SG_SSH_KEY, (SG_SSH_PASSPHRASE), SG_PATH στο GitHub. Το περιβάλλον των sessions ΔΕΝ μπορεί να συνδεθεί απευθείας με SSH/FTP.

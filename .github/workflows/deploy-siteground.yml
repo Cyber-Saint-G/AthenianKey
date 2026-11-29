@@ -1,0 +1,47 @@
+# Ανέβασμα του site στο SiteGround — ΜΟΝΟ όταν το ζητήσει ο ιδιοκτήτης
+# (GitHub → Actions → «Deploy to SiteGround» → Run workflow), ποτέ αυτόματα.
+# Δεν διαγράφει τίποτα στον server: μόνο ανεβάζει/αντικαθιστά τα αρχεία του site.
+#
+# Ρυθμίσεις μία φορά (GitHub → Settings → Secrets and variables → Actions → New repository secret):
+#   SG_HOST            hostname από SiteGround: Site Tools → Devs → SSH Keys Manager → «SSH Credentials»
+#   SG_USER            το SSH username (π.χ. u1234-abcdefgh)
+#   SG_PORT            18765
+#   SG_SSH_KEY         το ΙΔΙΩΤΙΚΟ κλειδί από το SSH Keys Manager (Actions → Private Key)
+#   SG_SSH_PASSPHRASE  η φράση του κλειδιού (αν ορίσατε)
+#   SG_PATH            π.χ. www/atheniankeys.gr/public_html
+name: Deploy to SiteGround
+
+on:
+  workflow_dispatch: {}
+
+concurrency: { group: siteground, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Κλειδί SSH
+        env:
+          KEY: ${{ secrets.SG_SSH_KEY }}
+          PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
+          HOST: ${{ secrets.SG_HOST }}
+          PORT: ${{ secrets.SG_PORT }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$HOST" ]; then echo "::error::Λείπουν τα SG_* secrets"; exit 1; fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          if [ -n "$PASS" ]; then ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
+          ssh-keyscan -p "${PORT:-18765}" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Ανέβασμα αρχείων του site (χωρίς διαγραφές)
+        env:
+          HOST: ${{ secrets.SG_HOST }}
+          USER: ${{ secrets.SG_USER }}
+          PORT: ${{ secrets.SG_PORT }}
+          DEST: ${{ secrets.SG_PATH }}
+        run: |
+          rsync -rltvz \
+            --exclude '.git*' --exclude '.github/' --exclude 'docs/' --exclude 'supabase/' \
+            --exclude 'sounds/source/' --exclude 'images/bake_backgrounds.py' --exclude 'netlify.toml' --exclude '*.md' \
+            -e "ssh -i ~/.ssh/sg -p ${PORT:-18765} -o StrictHostKeyChecking=yes" \
+            ./ "$USER@$HOST:${DEST%/}/"

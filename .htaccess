@@ -1,0 +1,21 @@
+# AthenianKeys · ρυθμίσεις για Apache/SiteGround
+Options -Indexes
+DirectoryIndex index.html
+
+# Πάντα HTTPS
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Το site/κώδικας ανανεώνεται αμέσως· εικόνες και ήχοι κρατιούνται 30 ημέρες στον browser
+  <FilesMatch "\.(html|js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(jpg|jpeg|png|webp|mp3)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
