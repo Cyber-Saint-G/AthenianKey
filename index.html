@@ -798,7 +798,7 @@ html.ak-splash .splash[hidden] { display: block; }
 .s-orb.ghost { box-shadow: none; }
 .s-ic { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; color: #9FD2FF; }
 .s-ic svg { width: 100%; height: 100%; }
-.s-dot { width: .42rem; height: .42rem; margin: -.21rem 0 0 -.21rem; border-radius: 50%; background: #F5C451; box-shadow: 0 0 .5rem rgba(245,196,81,.7); }
+.s-dot { width: .42rem; height: .42rem; margin: -.21rem 0 0 -.21rem; border-radius: 50%; background: #CFEAFF; box-shadow: 0 0 .55rem rgba(140,205,255,.85); }
 .s-star { width: .7rem; height: .7rem; margin: -.35rem 0 0 -.35rem; color: rgba(220,238,255,.85); }
 .s-word {
   display: flex; align-items: center; gap: .55rem; white-space: nowrap; transform: translate(-50%, -50%);
@@ -806,7 +806,7 @@ html.ak-splash .splash[hidden] { display: block; }
 }
 .s-word .s-mark { width: 2rem; height: 2rem; color: #9FD2FF; opacity: 0; }
 .s-word .s-a { display: inline-block; clip-path: inset(0 100% 0 0); }
-.s-word .s-k { color: #F5C451; }
+.s-word .s-k { color: #9FD2FF; }
 .s-word .s-k span { display: inline-block; opacity: 0; }
 
 /* ─── BOTTOM NAV (liquid glass) ────────────────────────────────── */
@@ -2019,7 +2019,7 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
     }, 400);
   }
   /* Κινούμενη εισαγωγή (≈4.7s): το κλειδί γλιστράει, «γυρίζει», ανοίγουν οι υπηρεσίες
-     (αυτοκίνητο, σκάφος, βίλα, γεύμα) με χρυσές σπίθες, μαζεύονται και γίνονται το λογότυπο.
+     (αυτοκίνητο, σκάφος, βίλα, γεύμα) με γαλάζιες σπίθες, μαζεύονται και γίνονται το λογότυπο.
      Ο ήχος (CONFIG.introSound) παίζει όπου το επιτρέπει ο browser· χωρίς άγγιγμα, οι
      περισσότεροι κινητοί browsers δεν αφήνουν ήχο, οπότε τότε η εισαγωγή είναι σιωπηλή. */
   function initSplash() {
@@ -2088,7 +2088,7 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
         { delay: 2750, duration: 420, easing: "cubic-bezier(.6,0,.3,1)", fill: "forwards" });   // όχι backwards: δεν πρέπει να «σκεπάσει» το γλίστρημα
     });
     A(mark, [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { delay: 3030, duration: 260, easing: out });
-    // 5. Το όνομα (3.05s) και το χρυσό «Key» γράμμα-γράμμα (3.30s)
+    // 5. Το όνομα (3.05s) και το γαλάζιο «Key» γράμμα-γράμμα (3.30s)
     A(wa1, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { delay: 3050, duration: 380, easing: "cubic-bezier(.3,.6,.2,1)" });
     ks.forEach((el, i) => A(el, [{ opacity: 0, transform: "translateY(.25em)" }, { opacity: 1, transform: "none" }], { delay: 3300 + i * 70, duration: 260, easing: out }));
     // 6. Μετάβαση στην αρχική (4.30–4.80s)
