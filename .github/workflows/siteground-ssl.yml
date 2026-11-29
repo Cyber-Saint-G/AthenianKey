@@ -10,6 +10,10 @@ on:
         description: "check ή install"
         default: "check"
         required: true
+      args:
+        description: "παράμετροι για ssl create (μόνο με install)"
+        default: ""
+        required: false
 
 jobs:
   ssl:
@@ -40,11 +44,18 @@ jobs:
           USER: ${{ secrets.SG_USER }}
           PORT: ${{ secrets.SG_PORT }}
           ACTION: ${{ github.event.inputs.action }}
+          SSL_ARGS: ${{ github.event.inputs.args }}
         run: |
           trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
           HOST=$(trim "$HOST"); USER=$(trim "$USER"); PORT=$(trim "$PORT"); PORT=${PORT:-18765}
           SSH="ssh -i $HOME/.ssh/sg -p $PORT $USER@$HOST"
-          $SSH 'command -v site-tools-client || echo "site-tools-client: ΔΕΝ υπάρχει"; site-tools-client --help 2>&1 | head -40' || true
+          echo "===== help"
+          $SSH 'site-tools-client --help 2>&1 | sed -n "38,200p"' || true
+          echo "===== domains (read-only)"
+          $SSH 'site-tools-client -j domain-all list 2>&1 | head -80; site-tools-client -j domain list 2>&1 | head -80' || true
+          echo "===== ssl (read-only)"
+          $SSH 'site-tools-client -j ssl list 2>&1 | head -80' || true
           if [ "$ACTION" = "install" ]; then
-            $SSH 'site-tools-client ssl create domain_id=atheniankey.com type=lets_encrypt 2>&1 || site-tools-client ssl --help 2>&1 | head -40' || true
+            echo "===== install"
+            $SSH "site-tools-client -j ssl create $SSL_ARGS 2>&1" || true
           fi
