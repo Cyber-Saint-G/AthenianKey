@@ -2036,9 +2036,35 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
     const A = (el, kf, o) => el.animate(kf, { fill: "both", ...o });
     const out = "cubic-bezier(.2,.8,.2,1)", pop = "cubic-bezier(.34,1.56,.64,1)";
 
-    // Ήχος: προσπάθεια αυτόματης αναπαραγωγής
-    prepareChime(); setTimeout(() => { try { chimeAudio.muted = false; chimeAudio.play()?.catch(() => {}); } catch {} }, 100);
-    splash.addEventListener("pointerdown", () => { unlockSound(); }, { passive: true });
+    // Ήχος: οι browsers δεν επιτρέπουν ήχο πριν από άγγιγμα. Παίζει αυτόματα όπου επιτρέπεται·
+    // αλλιώς ξεκινά μόλις ο επισκέπτης αγγίξει/κάνει κλικ, από το σημείο που βρίσκεται η κίνηση.
+    const t0 = performance.now(); let snd = null, ctx = null, started = false, bytes = null;
+    const decoded = () => snd ? Promise.resolve(snd) : bytes.then(b => new Promise((ok, no) => ctx.decodeAudioData(b.slice(0), ok, no))).then(b => (snd = b));
+    const startSound = () => {
+      if (started || !ctx || ctx.state !== "running" || !bytes) return;
+      const at = (performance.now() - t0) / 1000;
+      if (at > 4.4) return;
+      started = true;
+      decoded().then(b => { const off = (performance.now() - t0) / 1000; if (off > 4.5) return;
+        const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; src.connect(g); g.connect(ctx.destination);
+        if (off > .05) { g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(1, ctx.currentTime + .08); }   // χωρίς «κλικ» όταν μπαίνει στη μέση
+        src.start(0, off); }).catch(() => { started = false; });
+    };
+    if (CONFIG.introSound) {
+      bytes = fetch(CONFIG.introSound).then(r => r.ok ? r.arrayBuffer() : Promise.reject());
+      bytes.catch(() => {});
+      try { ctx = wa = wa || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+      if (ctx) { ctx.resume?.().then(startSound, () => {}); bytes.then(() => { decoded().catch(() => {}); startSound(); }, () => {}); }
+      const onGesture = () => {
+        if (started || !ctx) return;
+        try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+        try { const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start(0); } catch {}   // ξεκλείδωμα iOS
+        const r = ctx.resume?.(); if (r?.then) r.then(startSound, () => {}); else startSound();
+        startSound();
+      };
+      ["touchend", "pointerup", "click", "keydown"].forEach(ev => window.addEventListener(ev, onGesture, { passive: true }));
+      setTimeout(() => ["touchend", "pointerup", "click", "keydown"].forEach(ev => window.removeEventListener(ev, onGesture)), 4600);
+    }
 
     // 1. Το κλειδί γλιστράει διαγώνια (0.15–1.10s) με δύο «σκιές» πίσω του
     const from = `translate(${-150 * S}px, ${150 * S}px) scale(.45) rotate(-45deg)`;
