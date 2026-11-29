@@ -1000,6 +1000,68 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
   -webkit-backdrop-filter: blur(10px) saturate(170%) brightness(1.04);
           backdrop-filter: blur(10px) saturate(170%) brightness(1.04);
 }
+
+/* ─── DESKTOP (≥1000px): πιο ανοιχτή διάταξη — δεν επηρεάζει το κινητό ─── */
+@media (min-width: 1000px) {
+  html { font-size: clamp(15px, 1.12vw, 20px); }
+  .app { max-width: 80rem; padding-left: 3.5rem; padding-right: 3.5rem; }
+  .topbar { padding-block: 1.6rem .6rem; }
+  .hero { padding-top: 4rem; }
+  .hero h1 { font-size: 3.9rem; max-width: 46rem; }
+  .hero p { max-width: 38rem; font-size: 1.08rem; }
+  .actions { gap: .9rem; margin-top: 2.2rem; }
+  .section { margin-top: 4.4rem; }
+  .h2 { font-size: 2rem; }
+  .section-head { margin-bottom: 1.4rem; }
+
+  /* Αρχική: «Πώς δουλεύουμε» και «Γιατί εμάς» δίπλα-δίπλα */
+  .view[data-view="home"].is-active { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem; align-items: start; }
+  .view[data-view="home"] > * { grid-column: 1 / -1; min-width: 0; }
+  .view[data-view="home"] > .section:nth-of-type(3) { grid-column: 1; }
+  .view[data-view="home"] > .section:nth-of-type(4) { grid-column: 2; }
+  .steps { gap: 1.8rem; }
+  .card { padding: 2rem 2rem; }
+
+  /* Οριζόντιες λίστες σε όλο το πλάτος */
+  .rail, .plans, .picks { margin-inline: -3.5rem; padding-inline: 3.5rem; scroll-padding-inline: 3.5rem; }
+  .rail { gap: 1.1rem; }
+  .tile { flex-basis: 14rem; min-height: 15rem; }
+  .dest { flex-basis: 15rem; }
+
+  /* Υπηρεσίες: πλέγμα 3 στηλών */
+  .list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2.4rem; }
+  .row { padding: 1.2rem 1.3rem 1.2rem 1.2rem; }
+
+  /* Αίτημα: δύο στήλες όπου ταιριάζει */
+  .form { grid-template-columns: 1fr 1fr; column-gap: 3rem; row-gap: 1.8rem; margin-top: 2.4rem; }
+  .form > * { grid-column: 1 / -1; }
+  .form > :nth-child(3), .form > :nth-child(5) { grid-column: 1; }
+  .form > :nth-child(4), .form > :nth-child(6) { grid-column: 2; }
+  .plans { gap: 1.1rem; }
+  .plan { flex: 1 0 17rem; }
+  .form { align-items: start; }
+  .pick { flex-basis: 8.4rem; }
+  .send { grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  /* Επικοινωνία */
+  .contacts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2.4rem; }
+  .meta { gap: 1rem; margin-top: 1rem; }
+
+  /* Σελίδα προορισμού */
+  .region-title h1 { font-size: 5rem; }
+  .region-panel { padding: 2rem 2.2rem; }
+  .region-panel .rail { margin-inline: -2.2rem; padding-inline: 2.2rem; scroll-padding-inline: 2.2rem; }
+
+  .sheet { max-width: 36rem; }
+}
+
+/* Σύρσιμο με το ποντίκι στις οριζόντιες λίστες (όπως το touch στο κινητό) */
+@media (hover: hover) and (pointer: fine) {
+  .rail, .plans, .picks { cursor: grab; }
+  .rail.is-dragging, .plans.is-dragging, .picks.is-dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; -webkit-user-select: none; }
+  .is-dragging .tile, .is-dragging .dest, .is-dragging .plan, .is-dragging .pick, .is-dragging .exp { transform: none !important; }
+  .rail img, .plans img, .picks img { -webkit-user-drag: none; user-select: none; }
+}
 </style>
 
 <!-- ═══ ΣΕΛΙΔΑ / PAGE ═══════════════════════════════════════════ -->
@@ -2032,6 +2094,53 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
   render();
   route();
   loadContent();
+  /* ── Σύρσιμο με ποντίκι στις οριζόντιες λίστες (υπηρεσίες, προορισμοί, πλάνα) ── */
+  (function dragRails() {
+    const SEL = ".rail, .plans, .picks";
+    let el = null, sx = 0, sl = 0, moved = false, lx = 0, lt = 0, v = 0;
+    document.addEventListener("dragstart", e => { if (e.target.closest?.(SEL)) e.preventDefault(); });
+    document.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      const r = e.target.closest(SEL);
+      if (!r || r.scrollWidth <= r.clientWidth + 1) return;
+      el = r; sx = lx = e.clientX; sl = r.scrollLeft; moved = false; v = 0; lt = performance.now();
+      cancelAnimationFrame(r._glide);
+    });
+    window.addEventListener("pointermove", e => {
+      if (!el) return;
+      const dx = e.clientX - sx;
+      if (!moved) { if (Math.abs(dx) < 6) return; moved = true; el.classList.add("is-dragging"); }
+      el.scrollLeft = sl - dx;
+      const t = performance.now(), dt = Math.max(1, t - lt);
+      v = .8 * ((e.clientX - lx) / dt) + .2 * v; lx = e.clientX; lt = t;
+      e.preventDefault();
+    });
+    const end = () => {
+      if (!el) return;
+      const r = el; el = null;
+      if (!moved) return;
+      // ακυρώνει το «κλικ» που ακολουθεί το σύρσιμο
+      const stop = ev => { ev.preventDefault(); ev.stopPropagation(); };
+      window.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", stop, true), 0);
+      // ορμή + «κούμπωμα» στην πλησιέστερη κάρτα
+      const pad = parseFloat(getComputedStyle(r).scrollPaddingLeft) || 0;
+      const want = r.scrollLeft - v * 320, max = r.scrollWidth - r.clientWidth;
+      const rl = r.getBoundingClientRect().left, pts = [...r.children].map(c => c.getBoundingClientRect().left - rl + r.scrollLeft - pad).concat(max);
+      let target = pts.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 0);
+      target = Math.max(0, Math.min(max, target));
+      const from = r.scrollLeft, d = target - from, T = Math.min(900, 380 + Math.abs(d) * .6), t0 = performance.now();
+      const step = now => {
+        const p = Math.min(1, (now - t0) / T), k = 1 - Math.pow(1 - p, 3);
+        r.scrollLeft = from + d * k;
+        if (p < 1) r._glide = requestAnimationFrame(step); else r.classList.remove("is-dragging");
+      };
+      r._glide = requestAnimationFrame(step);
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  })();
+
   initSplash();
 })();
 </script>
