@@ -355,6 +355,41 @@ tbody tr:hover { background: var(--accent-soft); }
 .comment small { display: block; color: var(--muted); font-size: .72rem; margin-bottom: .2rem; font-weight: 600; }
 .comment-form { display: flex; gap: .5rem; align-items: flex-end; } .comment-form textarea { min-height: 2.75rem; flex: 1; }
 
+/* Σελίδα αιτήματος */
+.back { display: inline-block; font-size: .85rem; font-weight: 700; text-decoration: none; margin-bottom: .4rem; }
+.rqp-badges { display: flex; gap: .4rem; align-items: center; }
+.rqp-badges .pill, .rqp-badges .plan-tag { height: 1.8rem; font-size: .78rem; padding: 0 .8rem; }
+.rqp-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr); gap: .9rem; align-items: start; }
+.rqp-col { display: grid; gap: .9rem; min-width: 0; }
+#segStatus { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.svc-block { padding: .9rem 0; border-top: 1px solid var(--line); display: grid; gap: .6rem; }
+.svc-block:first-child { border-top: 0; padding-top: 0; }
+.svc-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.svc-head b { font-size: .95rem; }
+.asg { display: grid; grid-template-columns: minmax(0, 1fr) 15rem 2.1rem; gap: .5rem; align-items: center; padding: .6rem; border-radius: 1rem; background: var(--panel-2); border: 1px solid var(--line); }
+.asg .input { min-height: 2.5rem; }
+.asg-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.asg-seg button { min-height: 2.5rem; }
+.asg-seg button:disabled { opacity: .45; cursor: not-allowed; }
+.asg-seg button[aria-pressed="true"].asg-pending { background: var(--s-confirmed-bg); color: var(--s-confirmed); border-color: currentColor; }
+.asg-seg button[aria-pressed="true"].asg-confirmed { background: var(--s-completed-bg); color: var(--s-completed); border-color: currentColor; }
+.asg-x { padding: 0; width: 2.1rem; }
+.asg-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; font-size: .8rem; }
+.asg-meta a { font-weight: 700; font-size: .78rem; text-decoration: none; }
+.asg-note { flex: 1 1 100%; min-height: 2.3rem !important; font-size: .84rem; }
+.asg-add { justify-self: start; color: var(--accent); }
+.pill.asg-pending, .pill.asg- { color: var(--s-confirmed); background: var(--s-confirmed-bg); }
+.pill.asg- { color: var(--muted); background: var(--panel-2); }
+.pill.asg-confirmed { color: var(--s-completed); background: var(--s-completed-bg); }
+.asg-sum { font-size: .72rem !important; margin-top: .3rem; color: var(--s-confirmed) !important; font-weight: 700 !important; }
+.asg-sum.all { color: var(--s-completed) !important; }
+@media (max-width: 900px) {
+  .rqp-grid { grid-template-columns: minmax(0, 1fr); }
+  .asg { grid-template-columns: minmax(0, 1fr) 2.1rem; }
+  .asg > select { grid-column: 1; } .asg-x { grid-column: 2; grid-row: 1; }
+  .asg-seg { grid-column: 1 / -1; grid-row: 2; }
+}
+
 /* Ημερολόγιο */
 .cal-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .8rem; flex-wrap: wrap; }
 .cal-head h2 { margin: 0; font-family: var(--font-brand); font-weight: 400; font-size: 1.4rem; text-transform: capitalize; }
@@ -511,6 +546,12 @@ function supabaseApi() {
     async requestEvents(id) { return ok(await sb.from("request_events").select("*").eq("request_id", id).order("at")); },
     async comments(id) { return ok(await sb.from("request_comments").select("id, body, created_at").eq("request_id", id).order("created_at")); },
     async addComment(id, body) { return ok(await sb.from("request_comments").insert({ request_id: id, body }).select().single()); },
+    async partners() { return ok(await sb.from("partners").select("*").order("name")); },
+    async addPartner(p) { return ok(await sb.from("partners").insert(p).select().single()); },
+    async assignments() { return ok(await sb.from("request_assignments").select("*").order("id")); },
+    async addAssignment(a) { return ok(await sb.from("request_assignments").insert(a).select().single()); },
+    async updateAssignment(id, patch) { return ok(await sb.from("request_assignments").update(patch).eq("id", id).select().single()); },
+    async removeAssignment(id) { ok(await sb.from("request_assignments").delete().eq("id", id)); },
     async customers() { return ok(await sb.rpc("admin_customers")); },
     async traffic(from, to) { return ok(await sb.rpc("admin_traffic_stats", { p_from: from, p_to: to })); },
     async business(from, to) {
@@ -570,6 +611,20 @@ function demoApi() {
   const events = [], comments = [
     { request_id: "r0", body: "Τηλεφώνησα, προτιμά V-Class με παιδικό κάθισμα.", created_at: new Date(now - 3600e3).toISOString() },
     { request_id: "r1", body: "Στάλθηκαν 3 επιλογές σκάφους στο WhatsApp.", created_at: new Date(now - 7200e3).toISOString() }];
+  const partners = [
+    { id: "p1", name: "Βασίλης · V-Class Transfers", phone: "+30 690 111 2233", email: null, services: ["transfers"], notes: "Mercedes V-Class, παιδικά καθίσματα." },
+    { id: "p2", name: "Athens Elite Cars", phone: "+30 210 555 0101", email: "ops@example.com", services: ["transfers"], notes: null },
+    { id: "p3", name: "Blue Aegean Yachts", phone: "+30 694 222 3344", email: "charter@example.com", services: ["yachts"], notes: null },
+    { id: "p4", name: "Chef Νίκος Αλεξίου", phone: "+30 697 333 4455", email: null, services: ["chef", "dining"], notes: null },
+    { id: "p5", name: "Villa Collection Crete", phone: "+30 281 000 7788", email: "stay@example.com", services: ["villas"], notes: null },
+    { id: "p6", name: "Ionian Experiences", phone: "+30 695 444 5566", email: null, services: ["experiences", "events"], notes: null }];
+  const assigns = []; let aid = 0;
+  requests.filter(r => r.status !== "new").slice(0, 18).forEach((r, i) => r.services.forEach(sv => {
+    const p = partners.find(x => x.services.includes(sv)); if (!p) return;
+    const conf = r.status === "completed" || i % 3 !== 0;
+    assigns.push({ id: ++aid, request_id: r.id, service: sv, partner_id: p.id, partner_name: p.name, status: conf ? "confirmed" : "pending", note: null,
+      created_at: r.created_at, updated_at: r.created_at, confirmed_at: conf ? r.created_at : null });
+  }));
   const traffic = {}; // ανά ημέρα
   for (let d = 0; d < 400; d++) {
     const day = isoDay(new Date(now - d * DAY)); const base = 40 + 25 * Math.sin(d / 5) + rnd() * 30;
@@ -603,6 +658,14 @@ function demoApi() {
     async requestEvents(id) { return wait(events.filter(e => e.request_id === id)); },
     async comments(id) { return wait(comments.filter(c => c.request_id === id)); },
     async addComment(id, body) { const c = { id: comments.length + 1, request_id: id, body, created_at: new Date().toISOString() }; comments.push(c); return wait(c); },
+    async partners() { return wait(partners.slice().sort((a, b) => a.name.localeCompare(b.name, "el"))); },
+    async addPartner(p) { const x = { id: "p" + (partners.length + 1) + "x", services: [], phone: null, email: null, notes: null, ...p }; partners.push(x); return wait(x); },
+    async assignments() { return wait(assigns); },
+    async addAssignment(a) { const now = new Date().toISOString(); const x = { id: ++aid, status: "pending", note: null, partner_id: null, partner_name: null, ...a, created_at: now, updated_at: now, confirmed_at: a.status === "confirmed" ? now : null }; assigns.push(x); return wait(x); },
+    async updateAssignment(id, patch) { const x = assigns.find(a => a.id === id); const now = new Date().toISOString();
+      if (patch.status === "confirmed" && x.status !== "confirmed") x.confirmed_at = now; if (patch.status === "pending") x.confirmed_at = null;
+      Object.assign(x, patch, { updated_at: now }); return wait(x); },
+    async removeAssignment(id) { const i = assigns.findIndex(a => a.id === id); if (i >= 0) assigns.splice(i, 1); },
     async customers() {
       return wait(customers.filter(c => c.request_count).map(c => {
         const l = requests.find(r => r.customer_id === c.id) || {};
@@ -643,7 +706,7 @@ function demoApi() {
    ΣΥΝΔΕΣΗ, ΑΔΡΑΝΕΙΑ, ΠΛΟΗΓΗΣΗ
    ══════════════════════════════════════════════════════════════════ */
 let API = null, ME = "";
-const cache = { requests: null, customers: null };
+const cache = { requests: null, customers: null, partners: null, assignments: null };
 
 async function boot() {
   $("#demoBtn").hidden = configured;
@@ -693,7 +756,7 @@ async function logout(reason) {
   clearInterval(idleTimer); clearInterval(pollTimer);
   if (API && !API.demo) await API.signOut();
   API = configured ? supabaseApi() : null;
-  cache.requests = cache.customers = null; DRAFT = null;
+  cache.requests = cache.customers = cache.partners = cache.assignments = null; DRAFT = null;
   closeDrawer(); $("#main").innerHTML = "";
   $("#appView").hidden = true; $("#loginView").hidden = false;
   const info = $("#loginInfo");
@@ -721,6 +784,8 @@ function route() {
     if (!leaveOk) { history.replaceState(null, "", "#content"); toast("Έχετε μη αποθηκευμένες αλλαγές. Αποθηκεύστε ή απορρίψτε τες πρώτα."); return; }
   }
   leaveOk = false;
+  const m = location.hash.match(/^#request\/(.+)$/);
+  if (m) { current = "request"; renderNav("requests"); closeDrawer(); scrollTo(0, 0); viewRequestPage(decodeURIComponent(m[1])); return; }
   const v = VIEWS.some(x => x.id === location.hash.slice(1)) ? location.hash.slice(1) : "requests";
   current = v; renderNav(v); closeDrawer(); scrollTo(0, 0);
   ({ requests: viewRequests, stats: viewStats, customers: viewCustomers, calendar: viewCalendar, content: viewContent, settings: viewSettings })[v]();
@@ -795,7 +860,8 @@ async function viewRequests() {
   $("#rqFrom").addEventListener("change", e => { RQ.from = e.target.value; drawRequests(); });
   $("#rqTo").addEventListener("change", e => { RQ.to = e.target.value; drawRequests(); });
   try { if (!cache.requests) cache.requests = await API.requests(); renderNav("requests"); drawRequests(); }
-  catch (x) { $("#rqBody").innerHTML = failed(x); }
+  catch (x) { $("#rqBody").innerHTML = failed(x); return; }
+  if (!cache.assignments) { try { cache.assignments = await API.assignments(); drawRequests(); } catch {} }
 }
 function filteredRequests() {
   const q = RQ.q.trim().toLowerCase(), qd = q.replace(/\D/g, "");
@@ -834,18 +900,18 @@ function drawRequests() {
         <td>${ptag(r)}${esc(svcs(r))}</td><td>${esc(regLabel(r.region))}</td>
         <td class="num">${fmtDate(r.travel_date)}${r.guests ? `<span class="sub">${r.guests} άτομα</span>` : ""}</td>
         <td class="num" title="${esc(fmtDateTime(r.created_at))}">${ago(r.created_at)}</td>
-        <td class="num">${r.amount != null ? fmtMoney(r.amount) : "–"}</td><td>${pill(r.status)}</td></tr>`).join("")}</tbody>
+        <td class="num">${r.amount != null ? fmtMoney(r.amount) : "–"}</td><td>${pill(r.status)}${asgSummary(r.id)}</td></tr>`).join("")}</tbody>
     </table></div>
     <div class="rq-list">${list.map(r => `<button class="rq" type="button" data-rq="${esc(r.id)}">
       <span class="rq-top"><b>${r.seen_at ? "" : '<span class="dot"></span>'}${esc(r.full_name)}</b>${pill(r.status)}</span>
       <span class="sub">${ptag(r)}${esc(svcs(r))} · ${esc(regLabel(r.region))}</span>
-      <span class="sub num">${esc(r.ref)} · ${ago(r.created_at)}${r.amount != null ? " · " + fmtMoney(r.amount) : ""}</span></button>`).join("")}</div>`;
+      <span class="sub num">${esc(r.ref)} · ${ago(r.created_at)}${r.amount != null ? " · " + fmtMoney(r.amount) : ""}</span>${asgSummary(r.id)}</button>`).join("")}</div>`;
 }
 document.addEventListener("click", (e) => {
   const st = e.target.closest("[data-status]"); if (st) { RQ.status = st.dataset.status; drawRequests(); return; }
   if (e.target.closest("[data-unseen]")) { RQ.unseen = !RQ.unseen; drawRequests(); return; }
   if (e.target.closest("[data-clear-customer]")) { RQ.customer = null; drawRequests(); return; }
-  const rq = e.target.closest("[data-rq]"); if (rq) { openRequest(rq.dataset.rq); return; }
+  const rq = e.target.closest("[data-rq]"); if (rq) { if (["requests", "customers", "calendar"].includes(current)) BACK_TO = current; location.hash = "#request/" + encodeURIComponent(rq.dataset.rq); return; }
   const cp = e.target.closest("[data-copy]"); if (cp) { copyText(cp.dataset.copy); return; }
   if (e.target.closest("[data-close]") || e.target === $("#scrim")) closeDrawer();
 });
@@ -861,42 +927,164 @@ function openDrawer(title, body, foot, wide) {
 function closeDrawer() { $("#drawer").classList.remove("open"); $("#scrim").classList.remove("open"); }
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
-async function openRequest(id) {
-  const r = (cache.requests || []).find(x => x.id === id); if (!r) return;
+/* ── Σελίδα αιτήματος (#request/<id>) ─────────────────────── */
+const ASG = { pending: "Εκκρεμεί", confirmed: "Επιβεβαιώθηκε" };
+const asgPill = (s) => `<span class="pill asg-${esc(s)}">${esc(s ? ASG[s] : "Χωρίς συνεργάτη")}</span>`;
+let BACK_TO = "requests";
+function asgSummary(id) {
+  const a = (cache.assignments || []).filter(x => x.request_id === id && x.partner_id);
+  if (!a.length) return "";
+  const c = a.filter(x => x.status === "confirmed").length;
+  return `<span class="sub asg-sum ${c === a.length ? "all" : ""}">Συνεργάτες ${c}/${a.length}${c === a.length ? " ✓" : ""}</span>`;
+}
+async function loadAssignData() {
+  const [p, a] = await Promise.all([cache.partners ? cache.partners : API.partners(), cache.assignments ? cache.assignments : API.assignments()]);
+  cache.partners = p; cache.assignments = a;
+}
+async function viewRequestPage(id) {
+  $("#main").innerHTML = head("Αίτημα", "") + `<div id="rqPage">${loading()}</div>`;
+  try {
+    if (!cache.requests) cache.requests = await API.requests();
+    await loadAssignData().catch(() => { cache.partners ||= []; cache.assignments ||= []; });
+  } catch (x) { $("#rqPage").innerHTML = failed(x); return; }
+  const r = cache.requests.find(x => x.id === id);
+  if (!r) { $("#rqPage").innerHTML = `<div class="empty">Το αίτημα δεν βρέθηκε. <a href="#requests">Πίσω στα αιτήματα</a></div>`; return; }
+  const extra = {};             // υπηρεσίες με επιπλέον (κενή) γραμμή ανάθεσης
   const sel = { status: r.status };
-  const draw = () => openDrawer(`<span class="num">${esc(r.ref)}</span>${pill(r.status)}`, `
-    <div><p class="section-t">Πελάτης</p><dl class="dl">
-      <dt>Ονοματεπώνυμο</dt><dd>${esc(r.full_name)}</dd>
-      <dt>Τηλέφωνο</dt><dd><span class="num">${esc(r.phone)}</span><button class="copy" type="button" data-copy="${esc(r.phone)}">Αντιγραφή</button> <a href="https://wa.me/${esc((r.phone || "").replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a></dd>
-      <dt>Email</dt><dd>${r.email ? `${esc(r.email)}<button class="copy" type="button" data-copy="${esc(r.email)}">Αντιγραφή</button>` : "–"}</dd>
-      <dt>Ιστορικό</dt><dd>${r.customer_id ? `<a href="#customers" data-customer-open="${esc(r.customer_id)}">Όλα τα αιτήματα του πελάτη</a>` : "–"}</dd>
-    </dl></div>
-    <div><p class="section-t">Αίτημα</p><dl class="dl">
-      <dt>Πλάνο</dt><dd>${r.plan ? `<span class="plan-tag ${esc(r.plan)}">${esc(planLabel(r.plan))}</span>` : "–"}</dd>
-      <dt>Υπηρεσίες</dt><dd>${esc(r.services.map(svcLabel).join(", "))}</dd>
-      <dt>Προορισμός</dt><dd>${esc(regLabel(r.region))}</dd>
-      <dt>Ημ/νία ταξιδιού</dt><dd class="num">${fmtDate(r.travel_date)}</dd>
-      <dt>Άτομα</dt><dd class="num">${r.guests ?? "–"}</dd>
-      <dt>Λεπτομέρειες</dt><dd>${esc(r.notes || "–")}</dd>
-      <dt>Ελήφθη</dt><dd class="num">${fmtDateTime(r.created_at)}</dd>
-      <dt>Κανάλι / γλώσσα</dt><dd>${esc(r.channel === "email" ? "Email" : r.channel === "whatsapp" ? "WhatsApp" : "–")} · ${esc((r.lang || "–").toUpperCase())}</dd>
-    </dl></div>
-    <div><p class="section-t">Κατάσταση</p>
-      <div class="seg" id="segStatus">${Object.keys(STATUS).map(s => `<button type="button" class="${s}" data-set-status="${s}" aria-pressed="${sel.status === s}">${STATUS[s].label}</button>`).join("")}</div></div>
-    <div class="fieldgrid">
-      <label class="field"><span class="label">Ποσό (€)</span><input class="input num" id="rqAmount" type="number" min="0" step="1" inputmode="decimal" value="${r.amount ?? ""}" placeholder="π.χ. 1500"></label>
-      <label class="field full"><span class="label">Σημειώσεις (μόνο για εσάς)</span><textarea class="input" id="rqNotes">${esc(r.admin_notes || "")}</textarea></label>
+  const backLabel = { requests: "Αιτήματα", customers: "Πελάτες", calendar: "Ημερολόγιο" }[BACK_TO] || "Αιτήματα";
+  const svcOrder = (r.services || []).slice();
+
+  const partnerOpts = (svc, chosen) => {
+    const ps = cache.partners || [];
+    const mine = ps.filter(p => (p.services || []).includes(svc)), rest = ps.filter(p => !(p.services || []).includes(svc));
+    const o = (p) => `<option value="${esc(p.id)}"${p.id === chosen ? " selected" : ""}>${esc(p.name)}</option>`;
+    return `<option value="">— Επιλέξτε συνεργάτη —</option>` +
+      (mine.length ? `<optgroup label="Για ${esc(svcLabel(svc))}">${mine.map(o).join("")}</optgroup>` : "") +
+      (rest.length ? `<optgroup label="${mine.length ? "Άλλοι συνεργάτες" : "Συνεργάτες"}">${rest.map(o).join("")}</optgroup>` : "") +
+      `<option value="__new">＋ Νέος συνεργάτης…</option>`;
+  };
+  const asgRow = (svc, a) => {
+    const p = a && (cache.partners || []).find(x => x.id === a.partner_id);
+    const phone = p?.phone || "";
+    return `<div class="asg" ${a ? `data-asg="${a.id}"` : `data-asg-new="${esc(svc)}"`}>
+      <select class="input" data-asg-partner aria-label="Συνεργάτης για ${esc(svcLabel(svc))}">${partnerOpts(svc, a?.partner_id)}</select>
+      <div class="seg asg-seg" role="group" aria-label="Κατάσταση συνεργάτη">
+        ${["pending", "confirmed"].map(s => `<button type="button" class="asg-${s}" data-asg-status="${s}" aria-pressed="${a?.status === s}" ${a?.partner_id ? "" : "disabled"}>${ASG[s]}</button>`).join("")}
+      </div>
+      ${a ? `<button class="btn btn-sm btn-ghost asg-x" type="button" data-asg-remove title="Αφαίρεση" aria-label="Αφαίρεση συνεργάτη">✕</button>` : `<span></span>`}
+      ${a ? `<div class="asg-meta">
+        ${phone ? `<span class="num">${esc(phone)}</span><button class="copy" type="button" data-copy="${esc(phone)}">Αντιγραφή</button><a href="https://wa.me/${esc(phone.replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : (!p && a.partner_name ? `<span class="muted">${esc(a.partner_name)} (διαγράφηκε)</span>` : "")}
+        ${a.status === "confirmed" && a.confirmed_at ? `<span class="muted num">· επιβεβαιώθηκε ${fmtDateTime(a.confirmed_at)}</span>` : ""}
+        <input class="input asg-note" data-asg-note value="${esc(a.note || "")}" placeholder="Σημείωση: ώρα, τιμή συνεργάτη, όχημα…" maxlength="2000"></div>` : ""}
+    </div>`;
+  };
+  const drawAssign = () => {
+    const all = (cache.assignments || []).filter(a => a.request_id === r.id);
+    const svcs = [...svcOrder, ...new Set(all.map(a => a.service).filter(s => !svcOrder.includes(s)))];
+    $("#rqAssign").innerHTML = svcs.map(svc => {
+      const rows = all.filter(a => a.service === svc);
+      const withP = rows.filter(a => a.partner_id);
+      const st = !withP.length ? "" : withP.every(a => a.status === "confirmed") ? "confirmed" : "pending";
+      return `<div class="svc-block">
+        <div class="svc-head"><b>${esc(svcLabel(svc))}</b>${asgPill(st)}</div>
+        ${rows.map(a => asgRow(svc, a)).join("")}
+        ${!rows.length || extra[svc] ? asgRow(svc, null) : ""}
+        ${rows.length && !extra[svc] ? `<button class="btn btn-sm btn-ghost asg-add" type="button" data-asg-add="${esc(svc)}">＋ Κι άλλος συνεργάτης</button>` : ""}
+      </div>`;
+    }).join("") || '<div class="muted small">Το αίτημα δεν έχει υπηρεσίες.</div>';
+    const withP = all.filter(a => a.partner_id), c = withP.filter(a => a.status === "confirmed").length;
+    $("#rqAsgSum").innerHTML = withP.length ? `<span class="pill ${c === withP.length ? "asg-confirmed" : "asg-pending"}">${c}/${withP.length} επιβεβαιωμένοι</span>` : "";
+  };
+  const drawEvents = async () => {
+    const ev = (await API.requestEvents(r.id).catch(() => [])) || [];
+    $("#rqEvents").innerHTML = `<li>${pill("new")}<span class="muted num">${fmtDateTime(r.created_at)}</span></li>` +
+      ev.map(x => `<li>${pill(x.to_status)}<span class="muted num">${fmtDateTime(x.at)}</span></li>`).join("");
+  };
+  const drawComments = async () => {
+    const cs = (await API.comments(r.id).catch(() => [])) || [];
+    $("#rqComments").innerHTML = (r.notes ? `<div class="comment client"><small>Πελάτης · ${fmtDateTime(r.created_at)}</small>${esc(r.notes)}</div>` : "") +
+      cs.map(c => `<div class="comment"><small>Εσείς · ${fmtDateTime(c.created_at)}</small>${esc(c.body)}</div>`).join("") +
+      (!r.notes && !cs.length ? '<div class="muted small">Κανένα σχόλιο ακόμη.</div>' : "");
+  };
+
+  $(".page-head").outerHTML = `<div class="page-head rqp-head"><div>
+      <a class="back" href="#${esc(BACK_TO)}">← ${esc(backLabel)}</a>
+      <h1>${esc(r.full_name)}</h1>
+      <p><span class="num">${esc(r.ref)}</span> · ελήφθη ${fmtDateTime(r.created_at)}</p></div>
+      <div class="rqp-badges">${r.plan ? `<span class="plan-tag ${esc(r.plan)}">${esc(planLabel(r.plan))}</span>` : ""}<span id="rqHeadPill">${pill(r.status)}</span></div></div>`;
+  $("#rqPage").innerHTML = `<div class="rqp-grid">
+    <div class="rqp-col">
+      <div class="card card-pad"><h2>Αίτημα</h2><dl class="dl">
+        <dt>Πλάνο</dt><dd>${r.plan ? `<span class="plan-tag ${esc(r.plan)}">${esc(planLabel(r.plan))}</span>` : "–"}</dd>
+        <dt>Υπηρεσίες</dt><dd>${esc(svcOrder.map(svcLabel).join(", ") || "–")}</dd>
+        <dt>Προορισμός</dt><dd>${esc(regLabel(r.region))}</dd>
+        <dt>Ημ/νία ταξιδιού</dt><dd class="num">${fmtDate(r.travel_date)}</dd>
+        <dt>Άτομα</dt><dd class="num">${r.guests ?? "–"}</dd>
+        <dt>Λεπτομέρειες</dt><dd>${esc(r.notes || "–")}</dd>
+        <dt>Ελήφθη</dt><dd class="num">${fmtDateTime(r.created_at)}</dd>
+        <dt>Κανάλι / γλώσσα</dt><dd>${esc(r.channel === "email" ? "Email" : r.channel === "whatsapp" ? "WhatsApp" : "–")} · ${esc((r.lang || "–").toUpperCase())}</dd>
+      </dl></div>
+      <div class="card card-pad"><div class="block-head" style="margin-bottom:.8rem"><h2 style="margin:0">Υπηρεσίες &amp; συνεργάτες</h2><span id="rqAsgSum"></span></div>
+        <p class="muted small" style="margin:-.3rem 0 .9rem">Διαλέξτε συνεργάτη για κάθε υπηρεσία. Μένει «Εκκρεμεί» μέχρι να σας το επιβεβαιώσει· τότε πατήστε «Επιβεβαιώθηκε». Οι αλλαγές αποθηκεύονται αμέσως.</p>
+        <div id="rqAssign"></div></div>
+      <div class="card card-pad"><h2>Σχόλια</h2>
+        <div class="comments" id="rqComments"><div class="muted small">Φόρτωση…</div></div>
+        <div class="comment-form" style="margin-top:.6rem"><textarea class="input" id="rqNewComment" rows="1" placeholder="Γράψτε σχόλιο (μόνο για εσάς)…"></textarea><button class="btn btn-primary btn-sm" type="button" id="rqAddComment">Προσθήκη</button></div></div>
     </div>
-    <div><p class="section-t">Σχόλια</p>
-      <div class="comments" id="rqComments">${r.notes ? `<div class="comment client"><small>Πελάτης · ${fmtDateTime(r.created_at)}</small>${esc(r.notes)}</div>` : ""}<div class="muted small">Φόρτωση…</div></div>
-      <div class="comment-form" style="margin-top:.6rem"><textarea class="input" id="rqNewComment" rows="1" placeholder="Γράψτε σχόλιο (μόνο για εσάς)…"></textarea><button class="btn btn-primary btn-sm" type="button" id="rqAddComment">Προσθήκη</button></div>
-    </div>
-    <div><p class="section-t">Ιστορικό κατάστασης</p><ul class="timeline" id="rqEvents"><li class="muted">Φόρτωση…</li></ul></div>`,
-    `<button class="btn" type="button" data-close>Κλείσιμο</button><button class="btn btn-primary" type="button" id="rqSave">Αποθήκευση</button>`);
-  draw();
-  $("#drawerBody").onclick = (e) => {
-    const b = e.target.closest("[data-set-status]"); if (!b) return;
-    sel.status = b.dataset.setStatus; $$("#segStatus button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    <div class="rqp-col">
+      <div class="card card-pad"><h2>Πελάτης</h2><dl class="dl">
+        <dt>Όνομα</dt><dd>${esc(r.full_name)}</dd>
+        <dt>Τηλέφωνο</dt><dd><span class="num">${esc(r.phone)}</span><button class="copy" type="button" data-copy="${esc(r.phone)}">Αντιγραφή</button> <a href="https://wa.me/${esc((r.phone || "").replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a></dd>
+        <dt>Email</dt><dd>${r.email ? `${esc(r.email)}<button class="copy" type="button" data-copy="${esc(r.email)}">Αντιγραφή</button>` : "–"}</dd>
+        <dt>Ιστορικό</dt><dd>${r.customer_id ? `<a href="#customers" data-customer-open="${esc(r.customer_id)}">Όλα τα αιτήματα του πελάτη</a>` : "–"}</dd>
+      </dl></div>
+      <div class="card card-pad"><h2>Κατάσταση αιτήματος</h2>
+        <div class="seg" id="segStatus">${Object.keys(STATUS).map(s => `<button type="button" class="${s}" data-set-status="${s}" aria-pressed="${sel.status === s}">${STATUS[s].label}</button>`).join("")}</div>
+        <div class="fields" style="margin-top:.9rem">
+          <label class="field"><span class="label">Ποσό (€)</span><input class="input num" id="rqAmount" type="number" min="0" step="1" inputmode="decimal" value="${r.amount ?? ""}" placeholder="π.χ. 1500"></label>
+          <label class="field"><span class="label">Σημειώσεις (μόνο για εσάς)</span><textarea class="input" id="rqNotes">${esc(r.admin_notes || "")}</textarea></label>
+          <button class="btn btn-primary" type="button" id="rqSave">Αποθήκευση</button>
+        </div></div>
+      <div class="card card-pad"><h2>Ιστορικό κατάστασης</h2><ul class="timeline" id="rqEvents"><li class="muted">Φόρτωση…</li></ul></div>
+    </div></div>`;
+  drawAssign(); drawComments(); drawEvents();
+
+  const page = $("#rqPage");
+  const rowOf = (el) => el.closest("[data-asg],[data-asg-new]");
+  const asgOf = (row) => row?.dataset.asg ? cache.assignments.find(a => String(a.id) === row.dataset.asg) : null;
+  const saveAsg = async (row, patch) => {
+    const a = asgOf(row);
+    try {
+      if (a) Object.assign(a, await API.updateAssignment(a.id, patch));
+      else { const svc = row.dataset.asgNew; cache.assignments.push(await API.addAssignment({ request_id: r.id, service: svc, status: "pending", ...patch })); extra[svc] = false; }
+      drawAssign(); if (current === "requests") drawRequests();
+      toast(patch.status === "confirmed" ? "Επιβεβαιώθηκε" : "Αποθηκεύτηκε");
+    } catch (x) { toast("Δεν αποθηκεύτηκε: " + (x.message || x)); drawAssign(); }
+  };
+  page.onchange = (e) => {
+    const s = e.target.closest("[data-asg-partner]");
+    if (s) {
+      const row = rowOf(s), v = s.value;
+      if (v === "__new") { const svc = asgOf(row)?.service || row.dataset.asgNew; s.value = asgOf(row)?.partner_id || ""; newPartner(svc, (p) => saveAsg(row, { partner_id: p.id, partner_name: p.name })); return; }
+      if (!v) { if (asgOf(row)) saveAsg(row, { partner_id: null, partner_name: null, status: "pending" }); return; }
+      const p = cache.partners.find(x => x.id === v); saveAsg(row, { partner_id: p.id, partner_name: p.name }); return;
+    }
+    const n = e.target.closest("[data-asg-note]");
+    if (n) { const a = asgOf(rowOf(n)); if (a && (a.note || "") !== n.value.trim()) saveAsg(rowOf(n), { note: n.value.trim() || null }); }
+  };
+  page.onclick = async (e) => {
+    const st = e.target.closest("[data-asg-status]");
+    if (st) { const row = rowOf(st), a = asgOf(row); if (a && a.status !== st.dataset.asgStatus) saveAsg(row, { status: st.dataset.asgStatus }); return; }
+    const add = e.target.closest("[data-asg-add]"); if (add) { extra[add.dataset.asgAdd] = true; drawAssign(); return; }
+    const rm = e.target.closest("[data-asg-remove]");
+    if (rm) {
+      const a = asgOf(rowOf(rm)); if (!a) return;
+      if (!confirm(`Αφαίρεση του συνεργάτη «${a.partner_name || ""}» από ${svcLabel(a.service)};`)) return;
+      try { await API.removeAssignment(a.id); cache.assignments = cache.assignments.filter(x => x !== a); drawAssign(); toast("Αφαιρέθηκε"); } catch (x) { toast("Δεν αφαιρέθηκε: " + x.message); }
+      return;
+    }
+    const b = e.target.closest("[data-set-status]");
+    if (b) { sel.status = b.dataset.setStatus; $$("#segStatus button").forEach(x => x.setAttribute("aria-pressed", x === b)); }
   };
   $("#rqSave").addEventListener("click", async () => {
     const amt = $("#rqAmount").value.trim();
@@ -904,26 +1092,48 @@ async function openRequest(id) {
     const btn = $("#rqSave"); btn.disabled = true;
     try {
       const upd = await API.updateRequest(r.id, { status: sel.status, amount: amt === "" ? null : Number(amt), admin_notes: $("#rqNotes").value.trim() || null });
-      Object.assign(r, upd); toast("Αποθηκεύτηκε"); drawRequests(); closeDrawer(); cache.customers = null;
-    } catch (x) { toast("Δεν αποθηκεύτηκε: " + (x.message || x)); btn.disabled = false; }
+      Object.assign(r, upd); cache.customers = null; toast("Αποθηκεύτηκε");
+      $("#rqHeadPill").innerHTML = pill(r.status); drawEvents();
+    } catch (x) { toast("Δεν αποθηκεύτηκε: " + (x.message || x)); }
+    btn.disabled = false;
   });
-  const drawComments = async () => {
-    const cs = (await API.comments(r.id).catch(() => [])) || [];
-    $("#rqComments").innerHTML = (r.notes ? `<div class="comment client"><small>Πελάτης · ${fmtDateTime(r.created_at)}</small>${esc(r.notes)}</div>` : "") +
-      cs.map(c => `<div class="comment"><small>Εσείς · ${fmtDateTime(c.created_at)}</small>${esc(c.body)}</div>`).join("") +
-      (!r.notes && !cs.length ? '<div class="muted small">Κανένα σχόλιο ακόμη.</div>' : "");
-  };
-  drawComments();
   $("#rqAddComment").onclick = async () => {
     const t = $("#rqNewComment").value.trim(); if (!t) return;
     try { await API.addComment(r.id, t); $("#rqNewComment").value = ""; drawComments(); } catch (x) { toast("Δεν αποθηκεύτηκε: " + x.message); }
   };
-  const ev = (await API.requestEvents(r.id).catch(() => [])) || [];
-  $("#rqEvents").innerHTML = `<li>${pill("new")}<span class="muted num">${fmtDateTime(r.created_at)}</span></li>` +
-    ev.map(x => `<li>${pill(x.to_status)}<span class="muted num">${fmtDateTime(x.at)}</span></li>`).join("");
   if (!r.seen_at) {
-    try { const upd = await API.updateRequest(r.id, { seen_at: new Date().toISOString() }); r.seen_at = upd.seen_at; renderNav(current); drawRequests(); } catch {}
+    try { const upd = await API.updateRequest(r.id, { seen_at: new Date().toISOString() }); r.seen_at = upd.seen_at; renderNav("requests"); } catch {}
   }
+}
+/* Νέος συνεργάτης (από τη λίστα επιλογής) */
+function newPartner(svc, done) {
+  const ids = ((EFFECTIVE || SITE_DEFAULTS)?.services || []).map(s => s.id);
+  const all = ids.length ? ids : ["transfers", "yachts", "dining", "villas", "experiences", "chef", "events"];
+  const chosen = new Set(svc ? [svc] : []);
+  openDrawer("Νέος συνεργάτης", `
+    <div class="fields">
+      <label class="field"><span class="label">Όνομα *</span><input class="input" id="npName" maxlength="120" placeholder="π.χ. Βασίλης · V-Class Transfers"></label>
+      <div class="fieldgrid">
+        <label class="field"><span class="label">Τηλέφωνο</span><input class="input num" id="npPhone" type="tel" maxlength="40" placeholder="+30 69…"></label>
+        <label class="field"><span class="label">Email</span><input class="input" id="npEmail" type="email" maxlength="200"></label>
+      </div>
+      <div class="field"><span class="label">Υπηρεσίες που καλύπτει</span><div class="chips" id="npSvcs">${all.map(id => `<button class="chip" type="button" data-np-svc="${esc(id)}" aria-pressed="${chosen.has(id)}">${esc(svcLabel(id))}</button>`).join("")}</div></div>
+      <label class="field"><span class="label">Σημειώσεις</span><textarea class="input" id="npNotes" maxlength="2000" placeholder="Οχήματα, τιμές, ώρες…"></textarea></label>
+      <div id="npErr"></div>
+    </div>`,
+    `<button class="btn" type="button" data-close>Ακύρωση</button><button class="btn btn-primary" type="button" id="npSave">Αποθήκευση &amp; ανάθεση</button>`);
+  $("#drawerBody").onclick = (e) => { const c = e.target.closest("[data-np-svc]"); if (!c) return; const id = c.dataset.npSvc; chosen.has(id) ? chosen.delete(id) : chosen.add(id); c.setAttribute("aria-pressed", chosen.has(id)); };
+  setTimeout(() => $("#npName")?.focus(), 350);
+  $("#npSave").onclick = async () => {
+    const name = $("#npName").value.trim();
+    if (!name) { $("#npErr").innerHTML = '<div class="msg err">Γράψτε όνομα συνεργάτη.</div>'; return; }
+    const btn = $("#npSave"); btn.disabled = true;
+    try {
+      const p = await API.addPartner({ name, phone: $("#npPhone").value.trim() || null, email: $("#npEmail").value.trim() || null, services: [...chosen], notes: $("#npNotes").value.trim() || null });
+      cache.partners = [...(cache.partners || []), p].sort((a, b) => a.name.localeCompare(b.name, "el"));
+      closeDrawer(); done(p);
+    } catch (x) { $("#npErr").innerHTML = `<div class="msg err">${esc(x.message || x)}</div>`; btn.disabled = false; }
+  };
 }
 
 /* ══════════════════════════════════════════════════════════════════
