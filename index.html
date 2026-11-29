@@ -76,7 +76,8 @@
 const CONFIG = {
   brand: "AthenianKey",
   defaultLang: "en",                       // "en" ή "el"
-  introSound: "sounds/chime.mp3",          // ήχος του διακόπτη στη σελίδα εισόδου ("" = παράγεται αυτόματα)
+  introSound: "sounds/opening.mp3",        // ήχος της κινούμενης εισαγωγής ("" = χωρίς ήχο)
+  intro: "session",                        // πότε εμφανίζεται η εισαγωγή: "session" (σε κάθε νέο άνοιγμα του site), "once" (μία φορά ανά επισκέπτη), "always", "off"
   themeSounds: { dark: "sounds/switch-dark.mp3", light: "sounds/switch-light.mp3" },   // ήχοι διακόπτη θέματος ("" = χωρίς ήχο)
 
   // Στοιχεία επικοινωνίας (προσωρινά – αλλάξτε τα)
@@ -340,6 +341,16 @@ const CONFIG = {
     },
   },
 };
+/* Αποφασίζει από νωρίς αν θα παίξει η εισαγωγή, ώστε να μη «φανεί» η αρχική για μια στιγμή */
+(function () {
+  const mode = CONFIG.intro || "session", k = "ak-intro";
+  let seen = false;
+  try { seen = mode === "once" ? !!localStorage.getItem(k) : mode === "session" ? !!sessionStorage.getItem(k) : false; } catch {}
+  const play = !(new URLSearchParams(location.search).has("preview") || mode === "off" || seen
+                 || !Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches);
+  window.AK_INTRO = play;
+  if (play) document.documentElement.classList.add("ak-splash");
+})();
 </script>
 
 <style>
@@ -761,60 +772,42 @@ textarea.input { height: auto; min-height: 6.5rem; padding: .85rem 1.05rem; resi
 .meta .card { padding: 1.1rem 1.1rem; }
 .meta .card p { color: var(--ink); margin-top: .35rem; font-size: .88rem; }
 
-/* ─── ΣΕΛΙΔΑ ΕΙΣΟΔΟΥ (διακόπτης) ─────────────────────────────── */
+/* ─── ΚΙΝΟΥΜΕΝΗ ΕΙΣΑΓΩΓΗ (≈4.7s, πριν την αρχική) ────────────── */
 html.ak-splash body { overflow: hidden; }
 html.ak-splash .app, html.ak-splash .nav-wrap { visibility: hidden; }
+html.ak-splash .splash[hidden] { display: block; }
 .splash {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; touch-action: none;
-  padding: max(1.5rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
-           max(1.5rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; color: #fff; pointer-events: auto;
+  background: linear-gradient(180deg, #06204A 0%, #0A2E66 52%, #0F4AA6 100%);   /* βαθύ μπλε Αιγαίου, ίδιο σε φωτεινό/σκούρο */
 }
-.splash-inner { display: grid; justify-items: center; text-align: center; will-change: transform, opacity, filter; }
-.splash-inner > * { animation: rise 1s cubic-bezier(.2,.8,.2,1) both; }
-.splash-inner > :nth-child(2) { animation-delay: .12s; } .splash-inner > :nth-child(3) { animation-delay: .24s; } .splash-inner > :nth-child(4) { animation-delay: .36s; }
-.splash-logo { font-family: var(--font-display); font-size: 2.35rem; display: flex; align-items: center; gap: .7rem; letter-spacing: .01em; }
-.splash-logo svg { width: 2.1rem; height: 2.1rem; color: var(--accent); }
-.splash-q { font-family: var(--font-display); font-size: 1.4rem; line-height: 1.25; margin: 1.1rem 0 2.2rem; color: var(--muted); text-wrap: balance; }
-.switch {
-  position: relative; width: 5.5rem; height: 13.5rem; border-radius: 999px; padding: 0;
-  touch-action: none; -webkit-tap-highlight-color: transparent; cursor: grab; overflow: visible;   /* ο γυάλινος φακός βγαίνει έξω από τα όρια */
+.splash::before {                       /* απαλή διαγώνια δέσμη φωτός */
+  content: ""; position: absolute; inset: -20%;
+  background: radial-gradient(40% 60% at 78% 30%, rgba(120,190,255,.16), transparent 70%),
+              linear-gradient(115deg, transparent 42%, rgba(140,200,255,.07) 50%, transparent 58%);
 }
-.switch:active { cursor: grabbing; }
-.switch-fill {
-  position: absolute; left: .4rem; right: .4rem; bottom: .4rem; height: 4.7rem; border-radius: 999px;
-  background: linear-gradient(to top, var(--accent), var(--blob-1)); opacity: .18;
+.splash-stage { position: absolute; left: 50%; top: 46%; width: 0; height: 0; }
+.splash-stage > * { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+.s-orb {
+  width: 4.2rem; height: 4.2rem; margin: -2.1rem 0 0 -2.1rem; border-radius: 1.35rem; display: grid; place-items: center;
+  background: linear-gradient(145deg, rgba(150,205,255,.55), rgba(40,120,230,.55));
+  border: 1px solid rgba(255,255,255,.45);
+  box-shadow: inset 0 1px 1.5px rgba(255,255,255,.8), inset 0 -.4rem .9rem rgba(0,30,90,.35), 0 .8rem 2rem -.4rem rgba(0,10,40,.6);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
-/* Λαβή: λευκή σε ηρεμία· στο άγγιγμα γίνεται γυάλινος φακός (όπως ο διακόπτης θέματος).
-   Θέση (transform, ακολουθεί το δάχτυλο) και μέγεθος (scale, με ελατήριο) κινούνται χωριστά. */
-.switch-knob {
-  position: absolute; left: .4rem; bottom: .4rem; width: 4.7rem; height: 4.7rem; border-radius: 50%;
-  display: grid; place-items: center; color: #156ACC;
-  background: #fff; border: 1px solid transparent;
-  box-shadow: 0 .5rem 1.2rem -.35rem rgba(0, 0, 0, .28), 0 0 0 .5px rgba(0, 0, 0, .05);
-  scale: 1; will-change: transform, scale;
-  transition: scale .5s cubic-bezier(.3, 1.45, .45, 1), background-color .28s ease, box-shadow .28s ease, border-color .28s ease;
+.s-orb svg { width: 2.2rem; height: 2.2rem; color: #fff; }
+.s-orb.ghost { box-shadow: none; }
+.s-ic { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; color: #9FD2FF; }
+.s-ic svg { width: 100%; height: 100%; }
+.s-dot { width: .42rem; height: .42rem; margin: -.21rem 0 0 -.21rem; border-radius: 50%; background: #F5C451; box-shadow: 0 0 .5rem rgba(245,196,81,.7); }
+.s-star { width: .7rem; height: .7rem; margin: -.35rem 0 0 -.35rem; color: rgba(220,238,255,.85); }
+.s-word {
+  display: flex; align-items: center; gap: .55rem; white-space: nowrap; transform: translate(-50%, -50%);
+  font-family: var(--font-display); font-size: 2rem; letter-spacing: .01em; opacity: 1;
 }
-.switch-knob svg { width: 2rem; height: 2rem; transition: opacity .25s ease; }
-.switch.springing .switch-fill { transition: height .6s cubic-bezier(.34,1.56,.64,1), opacity .6s ease; }
-.switch.springing .switch-knob {
-  transition: transform .6s cubic-bezier(.34,1.56,.64,1), scale .5s cubic-bezier(.3, 1.45, .45, 1),
-              background-color .28s ease, box-shadow .28s ease, border-color .28s ease;
-}
-.switch.springing .switch-knob svg { transition: transform .6s cubic-bezier(.34,1.56,.64,1), opacity .25s ease; }
-/* Γυάλινος φακός ενώ πατιέται, σύρεται ή «ανεβαίνει» */
-.switch.is-glass .switch-knob {
-  scale: 1.28;
-  background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .65);
-  box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, .85), inset 0 -.3rem .6rem rgba(0, 0, 0, .18),
-              inset 0 0 .9rem rgba(255, 255, 255, .25), 0 .6rem 1.4rem rgba(0, 0, 0, .25);
-  -webkit-backdrop-filter: blur(1.5px) saturate(180%) brightness(1.08); backdrop-filter: blur(1.5px) saturate(180%) brightness(1.08);
-}
-.switch.is-glass .switch-knob svg { opacity: 0; }
-.switch-cue { position: absolute; left: 50%; top: 1.3rem; transform: translateX(-50%); display: grid; color: var(--accent); pointer-events: none; transition: opacity .3s; }
-.switch-cue svg { width: 1.2rem; height: 1.2rem; margin-top: -.55rem; animation: cue 1.8s ease-in-out infinite; }
-.switch-cue svg:nth-child(2) { animation-delay: .2s; } .switch-cue svg:nth-child(3) { animation-delay: .4s; }
-@keyframes cue { 0%, 100% { opacity: .12; transform: translateY(.2rem); } 50% { opacity: .7; transform: translateY(-.1rem); } }
-.splash-hint { margin: 1.1rem 0 0; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.s-word .s-mark { width: 2rem; height: 2rem; color: #9FD2FF; opacity: 0; }
+.s-word .s-a { display: inline-block; clip-path: inset(0 100% 0 0); }
+.s-word .s-k { color: #F5C451; }
+.s-word .s-k span { display: inline-block; opacity: 0; }
 
 /* ─── BOTTOM NAV (liquid glass) ────────────────────────────────── */
 .nav-wrap {
@@ -1070,17 +1063,14 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
 <!-- Φόντο σελίδας προορισμού (η φωτογραφία του προορισμού) -->
 <div class="region-bg" id="regionPhoto" aria-hidden="true" hidden></div>
 
-<!-- ΣΕΛΙΔΑ ΕΙΣΟΔΟΥ: εμφανίζεται πριν την αρχική -->
-<div class="splash" id="splash" hidden>
-  <div class="splash-inner" id="splashInner">
-    <div class="splash-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="12" r="4.2"/><path d="M12.2 12H21M17.5 12v3M20 12v2.2"/></svg><span data-brand></span></div>
-    <p class="splash-q" data-t="splashTitle"></p>
-    <button class="switch glass" id="switch" type="button" role="switch" aria-checked="false">
-      <span class="switch-cue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span>
-      <span class="switch-fill" id="switchFill"></span>
-      <span class="switch-knob" id="switchKnob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="12" r="4.2"/><path d="M12.2 12H21M17.5 12v3M20 12v2.2"/></svg></span>
-    </button>
-    <p class="splash-hint" data-t="splashHint"></p>
+<!-- ΚΙΝΟΥΜΕΝΗ ΕΙΣΑΓΩΓΗ: παίζει πριν την αρχική (βλ. CONFIG.intro) -->
+<div class="splash" id="splash" hidden aria-hidden="true">
+  <div class="splash-stage" id="splashStage">
+    <div class="s-orb ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="12" r="4.2"/><path d="M12.2 12H21M17.5 12v3M20 12v2.2"/></svg></div><div class="s-orb ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="12" r="4.2"/><path d="M12.2 12H21M17.5 12v3M20 12v2.2"/></svg></div>
+    <div class="s-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.6 7.2A2.2 2.2 0 0 1 7.6 6h8.8a2.2 2.2 0 0 1 2 1.2L20 10.5c1.2.3 2 1.3 2 2.5v3.2c0 .5-.4.8-.8.8H20a2.5 2.5 0 0 1-5 0H9a2.5 2.5 0 0 1-5 0H2.8a.8.8 0 0 1-.8-.8V13c0-1.2.8-2.2 2-2.5zM7 10.3h10l-1.1-2.4a.8.8 0 0 0-.7-.4H8.8a.8.8 0 0 0-.7.4zM6.5 16.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm11 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg></div><div class="s-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.2 2.5c.3-.3.8-.1.8.3V13h7.3c.6 0 .9.6.6 1.1L18.3 17H4.6l-2.4-2.9A.7.7 0 0 1 2.7 13h1.5zM13.2 5.2l5.2 6.6h-5.2zM2 19.2c1.3 0 1.9-.8 3.3-.8s2 .8 3.3.8 1.9-.8 3.3-.8 2 .8 3.4.8 1.9-.8 3.3-.8 2 .8 3.4.8v1.4c-1.4 0-2-.8-3.4-.8s-1.9.8-3.3.8-2-.8-3.4-.8-1.9.8-3.3.8-2-.8-3.3-.8-2 .8-3.3.8z"/></svg></div><div class="s-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 2.6 10.4a.7.7 0 0 0 .4 1.3h1.2V20c0 .4.3.8.8.8h4.5v-5.3h5v5.3H19c.4 0 .8-.4.8-.8v-8.3H21a.7.7 0 0 0 .4-1.3zM12 7.3a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z"/></svg></div><div class="s-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 4.6V4a1 1 0 1 1 2 0v.6a8 8 0 0 1 7 7.9H4a8 8 0 0 1 7-7.9zM2.8 14h18.4c.5 0 .8.3.8.8v.4c0 .5-.3.8-.8.8H2.8a.8.8 0 0 1-.8-.8v-.4c0-.5.3-.8.8-.8zM5 17.6h14v1.2H5z"/></svg></div>
+    <div class="s-dot"></div><div class="s-dot"></div><div class="s-dot"></div><div class="s-dot"></div><div class="s-dot"></div><div class="s-dot"></div><div class="s-dot"></div><div class="s-dot"></div><div class="s-dot"></div><div class="s-star"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 0l1 5 5 1-5 1-1 5-1-5-5-1 5-1z"/></svg></div><div class="s-star"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 0l1 5 5 1-5 1-1 5-1-5-5-1 5-1z"/></svg></div><div class="s-star"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 0l1 5 5 1-5 1-1 5-1-5-5-1 5-1z"/></svg></div><div class="s-star"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 0l1 5 5 1-5 1-1 5-1-5-5-1 5-1z"/></svg></div>
+    <div class="s-orb main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="12" r="4.2"/><path d="M12.2 12H21M17.5 12v3M20 12v2.2"/></svg></div>
+    <div class="s-word" id="splashWord"><span class="s-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="12" r="4.2"/><path d="M12.2 12H21M17.5 12v3M20 12v2.2"/></svg></span><span class="s-a">Athenian</span><span class="s-k"><span>K</span><span>e</span><span>y</span></span></div>
   </div>
 </div>
 
@@ -2028,68 +2018,87 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
       playWebAudio();
     }, 400);
   }
+  /* Κινούμενη εισαγωγή (≈4.7s): το κλειδί γλιστράει, «γυρίζει», ανοίγουν οι υπηρεσίες
+     (αυτοκίνητο, σκάφος, βίλα, γεύμα) με χρυσές σπίθες, μαζεύονται και γίνονται το λογότυπο.
+     Ο ήχος (CONFIG.introSound) παίζει όπου το επιτρέπει ο browser· χωρίς άγγιγμα, οι
+     περισσότεροι κινητοί browsers δεν αφήνουν ήχο, οπότε τότε η εισαγωγή είναι σιωπηλή. */
   function initSplash() {
-    if (PREVIEW) return;
-    const splash = $("#splash"), sw = $("#switch"), knob = $("#switchKnob"), fill = $("#switchFill"), icon = knob.querySelector("svg"), cue = sw.querySelector(".switch-cue");
-    document.documentElement.classList.add("ak-splash"); splash.hidden = false;
-    sw.setAttribute("aria-label", T("splashAria"));
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let travel = 0, start = null, base = 0, off = 0, moved = 0, done = false;
-    const measure = () => { travel = sw.clientHeight - knob.offsetHeight - 2 * parseFloat(getComputedStyle(knob).bottom); };
-    const paint = () => {
-      const p = travel ? off / travel : 0;
-      knob.style.transform = `translateY(${-off}px)`;
-      fill.style.height = `${knob.offsetHeight + off}px`; fill.style.opacity = .18 + .82 * p;
-      icon.style.transform = `rotate(${-90 * p}deg)`; cue.style.opacity = 1 - p * 1.6;
-    };
-    const settle = (ms) => { clearTimeout(sw._g); sw._g = setTimeout(() => sw.classList.remove("is-glass"), ms); };   // ξαναγίνεται λευκή λαβή
-    const finish = (withSound) => {
-      if (done) return; done = true;
-      sw.classList.add("springing", "on", "is-glass"); sw.setAttribute("aria-checked", "true"); settle(380);
-      off = travel; paint(); if (withSound) chime(); navigator.vibrate?.(18);
-      setTimeout(enter, reduce ? 150 : 650);
-    };
-    const enter = () => {
-      const r = knob.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40;
+    const splash = $("#splash");
+    if (!window.AK_INTRO) { splash.remove(); return; }
+    try { (CONFIG.intro === "once" ? localStorage : sessionStorage).setItem("ak-intro", "1"); } catch {}
+    const root = document.documentElement;
+    root.classList.add("ak-splash"); splash.hidden = false;
+    const st = $("#splashStage"), q = (c) => [...st.querySelectorAll(c)];
+    const [g1, g2] = q(".s-orb.ghost"), orb = st.querySelector(".s-orb.main");
+    const icons = q(".s-ic"), dots = q(".s-dot"), stars = q(".s-star");
+    const word = $("#splashWord"), mark = word.querySelector(".s-mark"), wa1 = word.querySelector(".s-a"), ks = [...word.querySelectorAll(".s-k span")];
+    const S = Math.min(1.15, Math.max(.8, innerWidth / 390));             // κλίμακα αποστάσεων ανάλογα με την οθόνη
+    const A = (el, kf, o) => el.animate(kf, { fill: "both", ...o });
+    const out = "cubic-bezier(.2,.8,.2,1)", pop = "cubic-bezier(.34,1.56,.64,1)";
+
+    // Ήχος: προσπάθεια αυτόματης αναπαραγωγής
+    prepareChime(); setTimeout(() => { try { chimeAudio.muted = false; chimeAudio.play()?.catch(() => {}); } catch {} }, 100);
+    splash.addEventListener("pointerdown", () => { unlockSound(); }, { passive: true });
+
+    // 1. Το κλειδί γλιστράει διαγώνια (0.15–1.10s) με δύο «σκιές» πίσω του
+    const from = `translate(${-150 * S}px, ${150 * S}px) scale(.45) rotate(-45deg)`;
+    A(orb, [{ transform: from, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "none", opacity: 1 }], { delay: 150, duration: 950, easing: out });
+    [[g1, 80, .45], [g2, 160, .22]].forEach(([g, lag, op]) =>
+      A(g, [{ transform: from, opacity: 0, easing: out }, { opacity: op, offset: .35 }, { transform: `translate(${-26 * lag / 80 * S}px, ${26 * lag / 80 * S}px) scale(${1 - lag / 600})`, opacity: op, offset: .85 }, { transform: "none", opacity: 0 }],
+        { delay: 150 + lag, duration: 950, easing: out }));
+    // 2. «Γυρίζει» σαν σε κλειδαριά (1.10–1.35s)
+    A(orb.querySelector("svg"), [{ transform: "none" }, { transform: "rotate(-90deg)" }], { delay: 1100, duration: 260, easing: pop });
+    A(orb, [{ scale: 1 }, { scale: 1.16 }, { scale: 1 }], { delay: 1100, duration: 420, easing: "ease-out", fill: "none" });
+    // 3. Ανοίγουν οι υπηρεσίες γύρω του (1.15s), αιωρούνται, μαζεύονται (2.60–3.05s)
+    // (η καμπύλη μπαίνει σε κάθε τμήμα ξεχωριστά: «σκάσιμο» με ελατήριο → αιώρηση → μάζεμα)
+    const T0 = 1150, T1 = 3050;
+    const pos = [[-1.05, .18, -8], [.95, -.85, 6], [.92, .62, -4], [-.7, -.95, 5]];   // αυτοκίνητο, σκάφος, βίλα, γεύμα
+    icons.forEach((el, i) => {
+      const [x, y, r] = pos[i], X = x * 100 * S, Y = y * 100 * S, dx = (i % 2 ? -1 : 1) * 7, dy = (i < 2 ? -1 : 1) * 6;
+      const t0 = T0 + i * 45, D = T1 - t0, at = (ms) => (ms - t0) / D;
+      A(el, [
+        { transform: "scale(.2)", opacity: 0, easing: pop },
+        { transform: `translate(${X}px, ${Y}px) rotate(${r}deg) scale(1)`, opacity: 1, offset: at(t0 + 520), easing: "ease-in-out" },
+        { transform: `translate(${X + dx}px, ${Y + dy}px) rotate(${-r / 2}deg) scale(1)`, opacity: 1, offset: at(2600), easing: "cubic-bezier(.55,0,.75,.3)" },
+        { transform: "scale(.15)", opacity: 0 }
+      ], { delay: t0, duration: D });
+    });
+    dots.forEach((el, i) => {
+      const ang = (i / dots.length) * Math.PI * 2 + .3, R = (62 + (i % 3) * 30) * S, X = Math.cos(ang) * R, Y = Math.sin(ang) * R;
+      const t0 = 1200 + i * 35, D = T1 - t0, at = (ms) => (ms - t0) / D;
+      A(el, [
+        { transform: "scale(0)", opacity: 0, easing: "cubic-bezier(.2,.9,.3,1)" },
+        { transform: `translate(${X}px, ${Y}px) scale(1)`, opacity: 1, offset: at(t0 + 500), easing: "ease-in-out" },
+        { transform: `translate(${X * 1.12}px, ${Y * 1.12 + 6}px) scale(.85)`, opacity: .9, offset: at(2600), easing: "cubic-bezier(.55,0,.75,.3)" },
+        { transform: "scale(0)", opacity: 0 }
+      ], { delay: t0, duration: D });
+    });
+    stars.forEach((el, i) => {
+      const [x, y] = [[-.4, -1.25], [1.35, -.2], [-1.3, -.55], [.3, 1.2]][i];
+      A(el, [{ transform: `translate(${x * 100 * S}px, ${y * 100 * S}px) scale(0)`, opacity: 0 },
+             { transform: `translate(${x * 100 * S}px, ${y * 100 * S}px) scale(1) rotate(45deg)`, opacity: 1, offset: .4 },
+             { transform: `translate(${x * 100 * S}px, ${y * 100 * S}px) scale(0) rotate(90deg)`, opacity: 0 }],
+        { delay: 1300 + i * 220, duration: 900, easing: "ease-in-out" });
+    });
+    // 4. Το κλειδί πάει στη θέση του λογότυπου (2.75–3.10s) και γίνεται το σήμα του
+    requestAnimationFrame(() => {
+      const m = mark.getBoundingClientRect(), s0 = st.getBoundingClientRect();
+      const mx = m.left + m.width / 2 - s0.left, my = m.top + m.height / 2 - s0.top, sc = m.width / orb.offsetWidth * 1.05;
+      A(orb, [{ transform: "none", opacity: 1 }, { transform: `translate(${mx}px, ${my}px) scale(${sc})`, opacity: 1, offset: .8 }, { transform: `translate(${mx}px, ${my}px) scale(${sc})`, opacity: 0 }],
+        { delay: 2750, duration: 420, easing: "cubic-bezier(.6,0,.3,1)", fill: "forwards" });   // όχι backwards: δεν πρέπει να «σκεπάσει» το γλίστρημα
+    });
+    A(mark, [{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { delay: 3030, duration: 260, easing: out });
+    // 5. Το όνομα (3.05s) και το χρυσό «Key» γράμμα-γράμμα (3.30s)
+    A(wa1, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { delay: 3050, duration: 380, easing: "cubic-bezier(.3,.6,.2,1)" });
+    ks.forEach((el, i) => A(el, [{ opacity: 0, transform: "translateY(.25em)" }, { opacity: 1, transform: "none" }], { delay: 3300 + i * 70, duration: 260, easing: out }));
+    // 6. Μετάβαση στην αρχική (4.30–4.80s)
+    setTimeout(() => {
+      root.classList.remove("ak-splash");
       const app = document.querySelector(".app"), nav = document.querySelector(".nav-wrap");
-      const ease = "cubic-bezier(.7,0,.2,1)";
-      document.documentElement.classList.remove("ak-splash");
-      if (reduce || !splash.animate) { splash.remove(); return; }
-      [app, nav].forEach(el => el.animate(
-        [{ clipPath: `circle(0px at ${x}px ${y - (el === app ? 0 : el.getBoundingClientRect().top)}px)`, transform: "scale(1.04)" },
-         { clipPath: `circle(${R}px at ${x}px ${y - (el === app ? 0 : el.getBoundingClientRect().top)}px)`, transform: "none" }],
-        { duration: 1050, easing: ease }));
-      $("#splashInner").animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "scale(1.12)", filter: "blur(12px)" }],
-        { duration: 700, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-      setTimeout(() => splash.remove(), 1060);
-    };
-    sw.addEventListener("touchstart", () => { if (!done) unlockSound(true); }, { passive: true });
-    splash.addEventListener("touchend", () => { if (!done) unlockSound(true); }, { passive: true });   // άγγιγμα οπουδήποτε στη σελίδα
-    sw.addEventListener("pointerdown", (e) => {
-      if (done) return; unlockSound(true); measure();
-      sw.classList.remove("springing"); clearTimeout(sw._g); sw.classList.add("is-glass"); sw.setPointerCapture(e.pointerId);
-      start = e.clientY; base = off; moved = 0;
-    });
-    sw.addEventListener("pointermove", (e) => {
-      if (start === null || done) return;
-      moved = Math.max(moved, Math.abs(start - e.clientY));
-      off = Math.min(travel, Math.max(0, base + (start - e.clientY))); paint();
-      if (off >= travel) finish(false);                          // ο ήχος παίζει μόλις σηκωθεί το δάχτυλο
-    });
-    const release = () => {
-      if (start === null) return; start = null;
-      if (done) { chime(); return; }
-      if (moved < 6 || off > travel * .55) finish(true);        // πάτημα ή αρκετό σύρσιμο: ενεργοποίηση
-      else { sw.classList.add("springing"); off = 0; paint(); settle(320); }  // αλλιώς επιστρέφει κάτω με ελατήριο
-    };
-    sw.addEventListener("pointerup", release);
-    sw.addEventListener("pointercancel", release);
-    sw.addEventListener("touchend", () => { if (done) chime(); else unlockSound(true); });   // στο iPhone ο ήχος επιτρέπεται στο touchend
-    sw.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); measure(); finish(true); } });
-    sw.addEventListener("click", (e) => { e.preventDefault(); if (done) chime(); });
-    requestAnimationFrame(() => { measure(); paint(); });
-    setTimeout(prepareChime, 300);
+      [app, nav].forEach(el => el.animate([{ opacity: 0, transform: "scale(1.03)" }, { opacity: 1, transform: "none" }], { duration: 620, easing: "cubic-bezier(.3,.7,.2,1)" }));
+      splash.animate([{ opacity: 1, filter: "blur(0)" }, { opacity: 0, filter: "blur(8px)" }], { duration: 520, easing: "ease-in", fill: "forwards" });
+      setTimeout(() => splash.remove(), 540);
+    }, 4300);
   }
   render();
   route();
