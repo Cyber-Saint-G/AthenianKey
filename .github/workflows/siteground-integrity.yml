@@ -1,0 +1,74 @@
+# Καθημερινός έλεγχος ακεραιότητας του ζωντανού site (και χειροκίνητα από Actions).
+# Συγκρίνει ΚΑΘΕ αρχείο στον server με αυτό που ανεβάσαμε εμείς. Αν κάποιος αλλάξει
+# αρχείο ή προσθέσει δικό του (π.χ. διαφημίσεις, backdoor .php/.js), ο έλεγχος αποτυγχάνει
+# και το GitHub στέλνει ειδοποίηση. ΔΕΝ αλλάζει και ΔΕΝ σβήνει τίποτα στον server.
+name: SiteGround integrity check
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch: {}
+
+concurrency: { group: siteground, cancel-in-progress: false }
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Τι ΠΡΕΠΕΙ να υπάρχει (όπως στο deploy)
+        run: |
+          python3 tools/harden.py admin/index.html
+          rsync -rlt --exclude '.git*' --exclude '.github/' --exclude 'docs/' --exclude 'supabase/' \
+            --exclude 'sounds/source/' --exclude 'images/bake_backgrounds.py' --exclude 'netlify.toml' --exclude '*.md' \
+            --exclude 'tools/' --exclude '/index.html' ./ /tmp/expected/
+          ( cd /tmp/expected && find . -type f -print0 | xargs -0 sha256sum | sed 's#  \./#  public_html/#' ) > /tmp/expected.txt
+          echo "$(sha256sum index.html | cut -d' ' -f1)  ak-site/index.html" >> /tmp/expected.txt
+          sort -k2 -o /tmp/expected.txt /tmp/expected.txt
+          wc -l /tmp/expected.txt
+      - name: Τι υπάρχει στον server
+        env:
+          KEY: ${{ secrets.SG_SSH_KEY }}
+          PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
+          HOST: ${{ secrets.SG_HOST }}
+          USER: ${{ secrets.SG_USER }}
+          PORT: ${{ secrets.SG_PORT }}
+          DEST: ${{ secrets.SG_PATH }}
+        run: |
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          HOST=$(trim "$HOST"); USER=$(trim "$USER"); PORT=$(trim "$PORT"); PORT=${PORT:-18765}; DEST=$(trim "$DEST"); PASS=$(printf '%s' "$PASS" | tr -d '\r\n')
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          if [ -n "$PASS" ]; then ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/sg -p "$PORT" "$USER@$HOST" "cd \"\$(dirname '${DEST%/}')\" && find public_html ak-site -type f -print0 2>/dev/null | xargs -0 sha256sum" | sort -k2 > /tmp/live.txt
+          wc -l /tmp/live.txt
+      - name: Σύγκριση
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          def load(p):
+              d = {}
+              for line in open(p):
+                  h, f = line.rstrip("\n").split("  ", 1); d[f] = h
+              return d
+          exp, live = load("/tmp/expected.txt"), load("/tmp/live.txt")
+          risky = re.compile(r"\.(php\d?|phtml|phar|js|mjs|html?|htaccess|user\.ini|svg|pl|py|cgi|sh)$|(^|/)\.htaccess$|\.user\.ini$", re.I)
+          allowed_extra = re.compile(r"^public_html/\.well-known/")
+          changed = sorted(f for f in exp if f in live and live[f] != exp[f])
+          missing = sorted(f for f in exp if f not in live)
+          extra = sorted(f for f in live if f not in exp and not allowed_extra.search(f))
+          extra_risky = [f for f in extra if risky.search(f)]
+          extra_other = [f for f in extra if not risky.search(f)]
+          print(f"Αρχεία: αναμενόμενα {len(exp)}, στον server {len(live)}")
+          for title, items in [("ΑΛΛΑΓΜΕΝΑ αρχεία (διαφέρουν από το repository)", changed),
+                               ("ΞΕΝΑ αρχεία κώδικα στον server", extra_risky),
+                               ("Λείπουν από τον server (χρειάζεται deploy)", missing),
+                               ("Άλλα επιπλέον αρχεία (π.χ. παλιές φωτογραφίες)", extra_other)]:
+              if items:
+                  print(f"\n== {title}: {len(items)}"); [print("  ", f) for f in items[:200]]
+          if changed or extra_risky:
+              print("\n::error::Βρέθηκαν αλλαγμένα ή ξένα αρχεία κώδικα στον server — πιθανή παραβίαση.")
+              sys.exit(1)
+          print("\nOK: ο κώδικας στον server είναι ακριβώς αυτός που ανεβάσαμε.")
+          PY

@@ -25,6 +25,14 @@ jobs:
             echo "=== $d"; dig +short A "$d"; dig +short CNAME "$d"
             echo | timeout 15 openssl s_client -connect "$d:443" -servername "$d" 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || echo "(χωρίς έγκυρο πιστοποιητικό)"
           done
+          echo "=== κεφαλίδες ασφαλείας"
+          for u in https://atheniankey.com/ https://atheniankey.com/admin/ https://atheniankey.com/config.js; do
+            echo "-- $u"; curl -s -o /dev/null -D - "$u" | grep -iE '^(strict-transport|content-security|x-frame|x-content-type|referrer-policy|permissions-policy|cross-origin-opener)' | cut -c1-140
+          done
+          echo "=== πρέπει να είναι 403/404"
+          for u in .htaccess docs/PROJECT_CONTEXT.md supabase/functions/notify-request/index.ts tools/harden.py images/bake_backgrounds.py test.php; do
+            printf '%s -> ' "$u"; curl -s -o /dev/null -w '%{http_code}\n' "https://atheniankey.com/$u"
+          done
           echo "=== σελίδες"
           for u in https://atheniankey.com/ https://atheniankey.com/index.html https://www.atheniankey.com/ https://atheniankey.com/admin/; do
             printf '%s -> ' "$u"; curl -s -L -o /tmp/p -w '%{http_code} ' "$u"; grep -o '<title>[^<]*</title>' /tmp/p | head -1 || echo

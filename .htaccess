@@ -1,20 +1,45 @@
-# AthenianKeys · ρυθμίσεις για Apache/SiteGround
-Options -Indexes
+# AthenianKey · ρυθμίσεις για Apache/SiteGround (ασφάλεια + «Coming soon»)
+Options -Indexes -MultiViews
+ServerSignature Off
 # «Coming soon» με κωδικό: η αρχική περνά από το gate.php (βλ. AK_GATE_ON μέσα του)
 DirectoryIndex gate.php index.html
 
-# Πάντα HTTPS
 RewriteEngine On
+
+# Πάντα HTTPS
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Μόνο κανονικές μέθοδοι (όχι TRACE/PUT/DELETE κ.λπ.)
+RewriteCond %{REQUEST_METHOD} !^(GET|HEAD|POST|OPTIONS)$
+RewriteRule ^ - [F]
+
+# Το ΜΟΝΟ PHP αρχείο που επιτρέπεται να τρέξει είναι το gate.php.
+# Αν κάποιος καταφέρει να ανεβάσει άλλο .php (backdoor, διαφημίσεις κ.λπ.), δεν εκτελείται.
+RewriteCond %{REQUEST_URI} !^/gate\.php$
+RewriteRule \.(php\d?|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp)$ - [F,NC]
+
+# Κρυφά αρχεία και αρχεία που δεν πρέπει να διαβάζονται από έξω
+RewriteRule (^|/)\.(?!well-known/) - [F]
+RewriteRule \.(md|sql|ts|toml|yml|yaml|ini|log|bak|old|orig|swp|tar|gz|zip|7z|env|lock)$ - [F,NC]
+RewriteRule ^(supabase|docs|backups|ak-site)(/|$) - [F,NC]
 
 # Και το /index.html περνά από τον έλεγχο κωδικού
 RewriteRule ^index\.html$ gate.php [L,QSA]
 
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
 <IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
   # Το site/κώδικας ανανεώνεται αμέσως· εικόνες και ήχοι κρατιούνται 30 ημέρες στον browser
   <FilesMatch "\.(html|js)$">
     Header set Cache-Control "no-cache"

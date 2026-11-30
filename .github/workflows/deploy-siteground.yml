@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Θωράκιση admin (CSP + SRI)
+        run: python3 tools/harden.py admin/index.html
       - name: Κλειδί SSH
         env:
           KEY: ${{ secrets.SG_SSH_KEY }}
@@ -49,7 +51,7 @@ jobs:
           USER=$(trim "$USER"); DEST=$(trim "$DEST")
           rsync -rltvz \
             --exclude '.git*' --exclude '.github/' --exclude 'docs/' --exclude 'supabase/' \
-            --exclude 'sounds/source/' --exclude 'images/bake_backgrounds.py' --exclude 'netlify.toml' --exclude '*.md' \
+            --exclude 'sounds/source/' --exclude 'images/bake_backgrounds.py' --exclude 'netlify.toml' --exclude '*.md' --exclude 'tools/' \
             -e "ssh -i ~/.ssh/sg -p $PORT -o StrictHostKeyChecking=yes" \
             --exclude '/index.html' \
             ./ "$USER@$HOST:${DEST%/}/"

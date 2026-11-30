@@ -51,14 +51,48 @@ function ak_fail() {
   @file_put_contents($f, ($n + 1) . ':' . ($t ?: time()), LOCK_EX);
 }
 
+/* ── Κεφαλίδες ασφαλείας (ισχύουν ό,τι κι αν κάνει ο server με το .htaccess) ── */
 header('Cache-Control: no-store, private');
 header('X-Robots-Tag: noindex');
+header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+header('Cross-Origin-Opener-Policy: same-origin');
+header('X-Frame-Options: SAMEORIGIN');
+
+/* Content-Security-Policy για τη σελίδα του site: επιτρέπονται ΜΟΝΟ τα δικά μας scripts
+   (τα inline scripts ταυτοποιούνται με το hash τους τη στιγμή που σερβίρονται). Έτσι ένα
+   ξένο script ή διαφήμιση που θα «φύτευε» κάποιος δεν εκτελείται στον browser. */
+function ak_site_csp($html) {
+  $hashes = [];
+  if (preg_match_all('#<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>#is', $html, $m)) {
+    foreach ($m[1] as $js) $hashes[] = "'sha256-" . base64_encode(hash('sha256', $js, true)) . "'";
+  }
+  return implode('; ', [
+    "default-src 'self'",
+    "script-src 'self' " . implode(' ', array_unique($hashes)),
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' data: blob:",
+    "connect-src 'self' https://*.supabase.co",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    "upgrade-insecure-requests",
+  ]);
+}
 
 // 1. Ανοιχτό site ή επισκέπτης με πρόσβαση → κανονική σελίδα
 if (!AK_GATE_ON || ak_has_access()) {
-  header('Content-Type: text/html; charset=utf-8');
   $page = dirname(__DIR__) . '/ak-site/index.html';           // εκτός public_html (βλ. deploy workflow)
-  readfile(is_file($page) ? $page : __DIR__ . '/index.html');
+  $html = (string)@file_get_contents(is_file($page) ? $page : __DIR__ . '/index.html');
+  header('Content-Type: text/html; charset=utf-8');
+  header('Content-Security-Policy: ' . ak_site_csp($html));
+  echo $html;
   exit;
 }
 
@@ -86,6 +120,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 // 3. Σελίδα «Coming soon»
 http_response_code($error === 'locked' ? 429 : 200);
 header('Content-Type: text/html; charset=utf-8');
+header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header('X-Frame-Options: DENY', true);
 $msg = ['wrong' => 'Wrong code. Please try again.', 'locked' => 'Too many attempts. Please try again in 15 minutes.'][$error] ?? '';
 ?><!doctype html>
 <html lang="en">

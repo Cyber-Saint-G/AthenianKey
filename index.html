@@ -1287,7 +1287,9 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
   const state = { plan: null, services: [], region: null, guests: 2, ref: newRef(), sent: false };
   let currentRegion = null, pendingFlip = null;
   const focal = (r) => /^[\d.]+% [\d.]+%$/.test(r?.backgroundPosition || "") ? r.backgroundPosition : "50% 50%";
-  const img = (src, alt) => src && /^(https:\/\/|images\/|blob:)/.test(src) ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="eager" decoding="async" onerror="this.remove()">` : "";
+  const img = (src, alt) => src && /^(https:\/\/|images\/|blob:)/.test(src) ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="eager" decoding="async" data-drop-on-error>` : "";
+  // (χωρίς inline onerror, ώστε να ισχύει αυστηρό Content-Security-Policy)
+  document.addEventListener("error", e => { if (e.target?.matches?.("img[data-drop-on-error]")) e.target.remove(); }, true);
 
   /* ── Σελίδα προορισμού ──────────────────────────────────── */
   function renderRegion(id) {
@@ -1344,7 +1346,7 @@ html.theme-anim .tswitch-thumb { transition: transform .55s cubic-bezier(.3, 1.4
     const a = fromRect || fromBox.getBoundingClientRect(), b = toBox.getBoundingClientRect();
     const ra = getComputedStyle(fromBox).borderTopLeftRadius, rb = getComputedStyle(toBox).borderTopLeftRadius;
     const pa = getComputedStyle(fromImg).objectPosition, pb = getComputedStyle(toImg).objectPosition;
-    const c = fromImg.cloneNode(); c.removeAttribute("onerror"); c.className = "flip-clone"; c.removeAttribute("style");
+    const c = fromImg.cloneNode(); c.removeAttribute("data-drop-on-error"); c.className = "flip-clone"; c.removeAttribute("style");
     document.body.appendChild(c);
     toImg.style.transition = "none"; toImg.style.opacity = "0";
     const box = (r, rad, pos) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad, objectPosition: pos });
