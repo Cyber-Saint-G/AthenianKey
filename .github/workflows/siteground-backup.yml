@@ -1,0 +1,28 @@
+# Αντίγραφο ασφαλείας του ζωντανού site ΜΕΣΑ στον server (έξω από το public_html) — μόνο χειροκίνητα.
+# Δημιουργεί www/atheniankey.com/backups/public_html-<ημερομηνία>.tar.gz. Δεν σβήνει και δεν αλλάζει τίποτα στο site.
+name: SiteGround backup
+
+on:
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Backup στον server
+        env:
+          KEY: ${{ secrets.SG_SSH_KEY }}
+          PASS: ${{ secrets.SG_SSH_PASSPHRASE }}
+          HOST: ${{ secrets.SG_HOST }}
+          USER: ${{ secrets.SG_USER }}
+          PORT: ${{ secrets.SG_PORT }}
+          DEST: ${{ secrets.SG_PATH }}
+        run: |
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          HOST=$(trim "$HOST"); USER=$(trim "$USER"); PORT=$(trim "$PORT"); PORT=${PORT:-18765}; DEST=$(trim "$DEST"); PASS=$(printf '%s' "$PASS" | tr -d '\r\n')
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/sg && chmod 600 ~/.ssh/sg
+          if [ -n "$PASS" ]; then ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/sg >/dev/null; fi
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          STAMP=$(date -u +%Y-%m-%d-%H%M)
+          ssh -i ~/.ssh/sg -p "$PORT" "$USER@$HOST" "set -e; P='$DEST'; B=\$(dirname \"\$P\")/backups; mkdir -p \"\$B\"; tar -czf \"\$B/public_html-$STAMP.tar.gz\" -C \"\$(dirname \"\$P\")\" \"\$(basename \"\$P\")\"; ls -la \"\$B\""
