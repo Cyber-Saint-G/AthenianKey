@@ -54,7 +54,7 @@ jobs:
               return d
           exp, live = load("/tmp/expected.txt"), load("/tmp/live.txt")
           risky = re.compile(r"\.(php\d?|phtml|phar|js|mjs|html?|htaccess|user\.ini|svg|pl|py|cgi|sh)$|(^|/)\.htaccess$|\.user\.ini$", re.I)
-          allowed_extra = re.compile(r"^public_html/\.well-known/")
+          allowed_extra = re.compile(r"^public_html/(\.well-known/|Default\.html$)")   # Default.html: η αρχική σελίδα-placeholder του SiteGround
           changed = sorted(f for f in exp if f in live and live[f] != exp[f])
           missing = sorted(f for f in exp if f not in live)
           extra = sorted(f for f in live if f not in exp and not allowed_extra.search(f))
