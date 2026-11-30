@@ -25,6 +25,10 @@ jobs:
             echo "=== $d"; dig +short A "$d"; dig +short CNAME "$d"
             echo | timeout 15 openssl s_client -connect "$d:443" -servername "$d" 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || echo "(χωρίς έγκυρο πιστοποιητικό)"
           done
+          echo "=== σελίδες"
+          for u in https://atheniankey.com/ https://atheniankey.com/index.html https://www.atheniankey.com/ https://atheniankey.com/admin/; do
+            printf '%s -> ' "$u"; curl -s -L -o /tmp/p -w '%{http_code} ' "$u"; grep -o '<title>[^<]*</title>' /tmp/p | head -1 || echo
+          done
       - name: Σύνδεση στον server
         env:
           KEY: ${{ secrets.SG_SSH_KEY }}
