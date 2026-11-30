@@ -57,7 +57,8 @@ header('X-Robots-Tag: noindex');
 // 1. Ανοιχτό site ή επισκέπτης με πρόσβαση → κανονική σελίδα
 if (!AK_GATE_ON || ak_has_access()) {
   header('Content-Type: text/html; charset=utf-8');
-  readfile(__DIR__ . '/index.html');
+  $page = dirname(__DIR__) . '/ak-site/index.html';           // εκτός public_html (βλ. deploy workflow)
+  readfile(is_file($page) ? $page : __DIR__ . '/index.html');
   exit;
 }
 

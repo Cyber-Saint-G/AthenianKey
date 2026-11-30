@@ -51,7 +51,14 @@ jobs:
             --exclude '.git*' --exclude '.github/' --exclude 'docs/' --exclude 'supabase/' \
             --exclude 'sounds/source/' --exclude 'images/bake_backgrounds.py' --exclude 'netlify.toml' --exclude '*.md' \
             -e "ssh -i ~/.ssh/sg -p $PORT -o StrictHostKeyChecking=yes" \
+            --exclude '/index.html' \
             ./ "$USER@$HOST:${DEST%/}/"
+          # Η σελίδα του site μένει ΕΞΩ από το public_html (ak-site/), ώστε να τη σερβίρει μόνο το gate.php
+          # (το SiteGround σερβίρει τα .html απευθείας, χωρίς να περάσει από το .htaccess).
+          SITE="$(dirname "${DEST%/}")/ak-site"
+          ssh -i ~/.ssh/sg -p "$PORT" "$USER@$HOST" "mkdir -p '$SITE'"
+          rsync -tvz -e "ssh -i ~/.ssh/sg -p $PORT -o StrictHostKeyChecking=yes" index.html "$USER@$HOST:$SITE/index.html"
+          ssh -i ~/.ssh/sg -p "$PORT" "$USER@$HOST" "rm -f '${DEST%/}/index.html'; ls -la '$SITE'"
       - name: Βοήθεια (αν αποτύχει) — ποιοι φάκελοι υπάρχουν στον server
         if: failure()
         env:
