@@ -1,11 +1,15 @@
 # AthenianKeys · ρυθμίσεις για Apache/SiteGround
 Options -Indexes
-DirectoryIndex index.html
+# «Coming soon» με κωδικό: η αρχική περνά από το gate.php (βλ. AK_GATE_ON μέσα του)
+DirectoryIndex gate.php index.html
 
 # Πάντα HTTPS
 RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Και το /index.html περνά από τον έλεγχο κωδικού
+RewriteRule ^index\.html$ gate.php [L,QSA]
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
