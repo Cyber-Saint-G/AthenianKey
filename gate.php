@@ -6,11 +6,21 @@
      τον σωστό κωδικό βλέπει κανονικά το site (index.html) για 30 ημέρες.
    • ΓΙΑ ΤΟ ΑΝΟΙΓΜΑ ΤΟΥ SITE: AK_GATE_ON = false (ή στο .htaccess
      DirectoryIndex index.html και αφαίρεση του κανόνα για index.html).
-   • Αλλαγή κωδικού: νέο hash με  php -r 'echo password_hash("ΝΕΟΣ", PASSWORD_BCRYPT);'
-     (ο κωδικός δεν αποθηκεύεται πουθενά σε απλό κείμενο).
+   • ΚΩΔΙΚΟΙ: ένας για τον ιδιοκτήτη και ένας για κάθε συνεργάτη (AK_CODES).
+     Νέος κωδικός: προσθήκη γραμμής με hash από
+       php -r 'echo password_hash("ΝΕΟΣ", PASSWORD_BCRYPT);'
+     Ακύρωση κωδικού: σβήσιμο της γραμμής του → όποιος μπήκε με αυτόν χάνει αμέσως την πρόσβαση.
+     (οι κωδικοί δεν αποθηκεύονται πουθενά σε απλό κείμενο, μόνο ως hash).
+   • Κάθε είσοδος καταγράφεται (ποιος κωδικός, πότε) στο www/atheniankey.com/.ak-gate/access.log
    ════════════════════════════════════════════════════════════════════ */
 const AK_GATE_ON   = true;
-const AK_CODE_HASH = '$2y$12$ObVG9HJdFkk.s805geRZvuxksRS6w3wpqyj3n3nFVr1bZ4jT4A5Ty';
+const AK_CODES = [                // όνομα (για αναγνώριση/ακύρωση) => hash κωδικού
+  'owner'     => '$2y$12$ObVG9HJdFkk.s805geRZvuxksRS6w3wpqyj3n3nFVr1bZ4jT4A5Ty',
+  'partner-1' => '$2y$12$Ale/ej/fnU4qeJzWYhsrk.W9S26iJIBE9OPGWUZ0zAWVc1/tJQ.OK',
+  'partner-2' => '$2y$12$9ugsADmZrWysV7vyg97RC.mFna852OsufiZRZWH.QAa/6vVUI6wye',
+  'partner-3' => '$2y$12$68nOw5F5DBACjlKuqgdQ.ex2EsBqa.7vgdO9tnETftz1MPRbT3kae',
+];
+const AK_CODE_HASH = AK_CODES['owner'];
 const AK_DAYS      = 30;          // πόσο «θυμάται» τον επισκέπτη
 const AK_MAX_TRIES = 8;           // λάθος προσπάθειες ανά 15 λεπτά, μετά κλείδωμα
 const AK_COOKIE    = 'ak_access';
@@ -30,11 +40,24 @@ function ak_secret() {
   }
   return hash('sha256', AK_CODE_HASH . __FILE__);
 }
-function ak_sign($exp) { return hash_hmac('sha256', "ak|$exp", ak_secret()); }
+function ak_sign($exp, $who = '') { return hash_hmac('sha256', $who === '' ? "ak|$exp" : "ak|$exp|$who", ak_secret()); }
 function ak_has_access() {
   $c = $_COOKIE[AK_COOKIE] ?? '';
-  if (!preg_match('/^(\d{10})\.([a-f0-9]{64})$/', $c, $m)) return false;
-  return (int)$m[1] > time() && hash_equals(ak_sign($m[1]), $m[2]);
+  if (preg_match('/^(\d{10})\.([a-z0-9-]{1,40})\.([a-f0-9]{64})$/', $c, $m)) {         // νέα μορφή: λήξη.όνομα.υπογραφή
+    return (int)$m[1] > time() && isset(AK_CODES[$m[2]]) && hash_equals(ak_sign($m[1], $m[2]), $m[3]);
+  }
+  if (preg_match('/^(\d{10})\.([a-f0-9]{64})$/', $c, $m)) {                             // παλιά μορφή (πριν τους πολλούς κωδικούς) = ιδιοκτήτης
+    return (int)$m[1] > time() && hash_equals(ak_sign($m[1]), $m[2]);
+  }
+  return false;
+}
+function ak_match_code($code) {
+  foreach (AK_CODES as $who => $hash) if (password_verify($code, $hash)) return $who;
+  return null;
+}
+function ak_log_access($who) {
+  $d = ak_dir(); if (!$d) return;
+  @file_put_contents("$d/access.log", gmdate('Y-m-d H:i') . " UTC  $who\n", FILE_APPEND | LOCK_EX);
 }
 function ak_attempts_file() {
   $d = ak_dir(); if (!$d) return null;
@@ -103,9 +126,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   $code = strtolower(trim((string)($_POST['code'] ?? '')));
   if ($n >= AK_MAX_TRIES) {
     $error = 'locked';
-  } elseif ($code !== '' && strlen($code) < 100 && password_verify($code, AK_CODE_HASH)) {
+  } elseif ($code !== '' && strlen($code) < 100 && ($who = ak_match_code($code)) !== null) {
     $exp = (string)(time() + AK_DAYS * 86400);
-    setcookie(AK_COOKIE, $exp . '.' . ak_sign($exp), [
+    ak_log_access($who);
+    setcookie(AK_COOKIE, "$exp.$who." . ak_sign($exp, $who), [
       'expires' => (int)$exp, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
     ]);
     $f = ak_attempts_file(); if ($f) @unlink($f);
